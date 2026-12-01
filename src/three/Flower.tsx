@@ -35,6 +35,12 @@ export type FlowerProps = {
   /** Changes which way each petal wobbles, so two of the same flower differ. */
   seed?: number;
   showStem?: boolean;
+  /** Leaves on the stem; bouquets hide them inside the wrap. */
+  showLeaves?: boolean;
+  /** A custom stem path (bouquets route every stem through one tying point). */
+  curve?: THREE.CatmullRomCurve3;
+  /** Which way the head faces; defaults to the stem's direction. */
+  facing?: THREE.Vector3;
 };
 
 export function Flower({
@@ -45,6 +51,9 @@ export function Flower({
   wobble,
   seed = 7,
   showStem = true,
+  showLeaves = true,
+  curve: customCurve,
+  facing,
 }: FlowerProps) {
   const paint = (ref: ColourRef) =>
     pipeCleaner(
@@ -52,13 +61,13 @@ export function Flower({
     );
 
   const stem = useMemo(() => {
-    const curve = stemCurve(spec.stem.length, spec.stem.bend);
-    const geometry = new THREE.TubeGeometry(curve, 64, spec.stem.wire, 8, false);
-    const tangent = curve.getTangent(1).normalize();
-    const axis = tangent.clone().lerp(UP, spec.upright).normalize();
+    const curve = customCurve ?? stemCurve(spec.stem.length, spec.stem.bend);
+    const geometry = new THREE.TubeGeometry(curve, customCurve ? 32 : 64, spec.stem.wire, 8, false);
+    const direction = (facing?.clone() ?? curve.getTangent(1)).normalize();
+    const axis = direction.lerp(UP, spec.upright).normalize();
     const headTilt = new THREE.Quaternion().setFromUnitVectors(UP, axis);
-    return { curve, geometry, headTilt };
-  }, [spec]);
+    return { curve, geometry, headTilt, headAt: curve.getPoint(1) };
+  }, [spec, customCurve, facing]);
 
   useEffect(() => () => stem.geometry.dispose(), [stem]);
 
@@ -85,7 +94,7 @@ export function Flower({
           {spec.florets && (
             <Florets florets={spec.florets} curve={stem.curve} paint={paint} wobble={amount} seed={seed} />
           )}
-          {spec.stem.leaves.map((leaf, i) => {
+          {showLeaves && spec.stem.leaves.map((leaf, i) => {
             const p = stem.curve.getPoint(leaf.at);
             return (
               <group key={i} position={p} rotation={[0, leaf.turn * DEG, 0]}>
@@ -98,7 +107,7 @@ export function Flower({
           })}
         </>
       )}
-      <group quaternion={stem.headTilt} scale={spec.headScale}>
+      <group position={stem.headAt} quaternion={stem.headTilt} scale={spec.headScale}>
         {spec.head.map((part, i) => (
           <group
             key={i}
