@@ -40,8 +40,19 @@ src/
     pipeCleaner.ts    the fuzzy material: procedural fibre normal map + sheen
     Flower.tsx        turns a spec into a 3D flower
     Stage.tsx         soft studio light (no downloaded environment maps)
-  components/         page pieces (catalogue, flower studio, Tobi)
-  app/                routes: /, /flowers, /flowers/[id]
+  bouquet/            the bouquet engine (no 3D, fully tested)
+    schema.ts         what a bouquet is: stems, shape, wrap, extras
+    arrange.ts        where every head goes: golden-angle dome + overlap relaxation
+    parts.ts          pipe-cleaner counts and the florist list
+    surprise.ts       "Surprise me", avoiding mixes you've already made
+    store.ts          saved bouquets (this browser for now, Supabase next)
+  three/
+    BouquetModel.tsx  a whole bouquet: stems through one tying point, wrap, extras
+    Wrap.tsx          folded paper, satin ribbon and bow, greenery
+    Tobi3D.tsx        Tobi as a pipe-cleaner octopus
+    MessageCard.tsx   the card, written in Caveat on a canvas texture
+  components/         page pieces (catalogue, flower studio, bouquet studio, Tobi)
+  app/                routes: /, /studio, /flowers, /flowers/[id]
 ```
 
 A few decisions worth knowing:
@@ -56,6 +67,10 @@ A few decisions worth knowing:
   gerbera's 38 petals cost about the same as one.
 - **Handmade wobble.** Each petal gets a small seeded random tilt, turn and
   size, so flowers look twisted by hand but render the same way every time.
+- **Arranging is maths, not 3D.** `bouquet/arrange.ts` is plain TypeScript:
+  heads go on a dome along a golden-angle spiral, then get pushed apart
+  using each flower's real head size. The same bouquet always gets the same
+  layout, and `seed` gives a new one. Tests check nothing overlaps.
 
 ## Roadmap
 
@@ -63,7 +78,7 @@ A few decisions worth knowing:
 |---|---|---|
 | 0 | Name, mood board, Tobi | Done |
 | 1 | Flower engine + catalogue (9 flowers) | Done |
-| 2 | Bouquet studio: arranging, wrapping, saving | |
+| 2 | Bouquet studio: arranging, wrapping, saving | In progress: saving to Supabase next |
 | 3 | Gift link + unwrapping experience | |
 | 4 | Pressed-flower journal and garden | |
 | 5 | Surprise engine, mood-to-bouquet AI, build guides, florist sheet | |
