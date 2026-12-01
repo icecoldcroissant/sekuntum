@@ -1,0 +1,74 @@
+.peek {
+  position: absolute;
+  bottom: 100%;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: none;
+  margin-bottom: -6px;
+}
+
+.right {
+  right: 28px;
+}
+
+.left {
+  left: 28px;
+  flex-direction: row-reverse;
+}
+
+.tobi {
+  display: block;
+  animation: peek 4s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+.bubble {
+  position: relative;
+  margin-bottom: 44px;
+  width: max-content;
+  max-width: min(240px, 52vw);
+  padding: 6px 14px 8px;
+  background: #fffdfa;
+  border-radius: 16px;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--deep-rose);
+  box-shadow: 0 6px 14px -8px rgba(60, 30, 20, 0.5);
+  animation: pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  right: 10px;
+  border: 8px solid transparent;
+  border-top-color: #fffdfa;
+  border-bottom: 0;
+}
+
+.left .bubble::after {
+  right: auto;
+  left: 10px;
+}
+
+@keyframes peek {
+  50% {
+    transform: translateY(3px) rotate(-1.5deg);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(8px);
+  }
+}
+
+@media (max-width: 520px) {
+  .bubble {
+    font-size: 19px;
+  }
+}

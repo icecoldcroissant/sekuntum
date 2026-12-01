@@ -1,0 +1,42 @@
+.note {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: 18px;
+  max-width: min(92vw, 420px);
+  padding: 12px 20px 14px;
+  background: #fbe68b var(--grain);
+  color: #4a3a10;
+  font-size: 24px;
+  line-height: 1.15;
+  box-shadow: 0 12px 24px -12px rgba(60, 40, 10, 0.55);
+  transform: translate(-50%, calc(100% + 60px)) rotate(-2deg);
+  visibility: hidden;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1),
+    visibility 0s linear 0.35s;
+  pointer-events: none;
+}
+
+.note::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: calc(50% - 34px);
+  width: 68px;
+  height: 20px;
+  background: var(--tape-mint);
+  rotate: 3deg;
+}
+
+.show {
+  transform: translate(-50%, 0) rotate(-2deg);
+  visibility: visible;
+  transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@media (max-width: 960px) {
+  .note {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
