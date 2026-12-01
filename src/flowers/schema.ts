@@ -1,0 +1,147 @@
+import { z } from "zod";
+import { COLOUR_KEYS, NATURE } from "./palette";
+
+/**
+ * The flower spec format.
+ *
+ * A flower is described as data, never as hand-made 3D models. The renderer
+ * turns a spec into pipe-cleaner geometry, so adding a flower means writing
+ * one of these objects. See docs/flower-spec.md for a walkthrough.
+ *
+ * Units: lengths are in "stem units" (a stem is about 3 long),
+ * angles are in degrees.
+ */
+
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "must be a #rrggbb colour");
+
+/** "main" and "detail" are the two colours a person picks; anything else is fixed. */
+export const ColourRef = z.union([
+  z.enum(["main", "detail"]),
+  z.enum(Object.keys(NATURE) as [keyof typeof NATURE, ...(keyof typeof NATURE)[]]),
+  hex,
+]);
+export type ColourRef = z.infer<typeof ColourRef>;
+
+const wire = z.number().min(0.01).max(0.12).default(0.035);
+
+/** A ring of looped-wire petals around the centre of the head. */
+export const PetalRing = z.object({
+  kind: z.literal("petals"),
+  count: z.number().int().min(1).max(64),
+  /** Length of each petal loop. */
+  length: z.number().positive().max(2),
+  /** Half-width of each petal loop at its widest. */
+  width: z.number().positive().max(1),
+  /** Bend toward the tip: positive curls outward, negative cups inward. */
+  curl: z.number().min(-1).max(1).default(0),
+  /** 0 = petals point straight up, 90 = lying flat. */
+  tilt: z.number().min(-30).max(120),
+  /** Rotates the whole ring, so stacked rings don't line up. */
+  twist: z.number().default(0),
+  /** Raises the ring along the head's axis. */
+  lift: z.number().default(0),
+  wire,
+  colour: ColourRef,
+  /** Optional stripe down the middle of each petal (lily markings). */
+  vein: ColourRef.optional(),
+  /** Every nth petal uses `altColour` instead (0 = never). */
+  altEvery: z.number().int().min(0).default(0),
+  altColour: ColourRef.optional(),
+});
+
+/** A fuzzy ball or disc at the centre: pom-pom hearts, daisy eyes. */
+export const Bud = z.object({
+  kind: z.literal("bud"),
+  radius: z.number().positive().max(1),
+  /** 1 = round ball, 0.3 = flat button. */
+  squash: z.number().min(0.1).max(1.5).default(1),
+  lift: z.number().default(0),
+  colour: ColourRef,
+});
+
+/** A wire wound into a ring: gerbera eyes, peony hearts. */
+export const Coil = z.object({
+  kind: z.literal("coil"),
+  radius: z.number().positive().max(1),
+  wire,
+  lift: z.number().default(0),
+  colour: ColourRef,
+});
+
+/** Thin wires with a pom-pom on the end (lily stamens). */
+export const Stamens = z.object({
+  kind: z.literal("stamens"),
+  count: z.number().int().min(1).max(16),
+  length: z.number().positive().max(1.5),
+  /** How far the tips spread from the centre. */
+  spread: z.number().min(0).max(1),
+  lift: z.number().default(0),
+  colour: ColourRef,
+  tip: ColourRef,
+});
+
+export const HeadPart = z.discriminatedUnion("kind", [PetalRing, Bud, Coil, Stamens]);
+export type HeadPart = z.infer<typeof HeadPart>;
+export type PetalRingPart = z.infer<typeof PetalRing>;
+
+export const Leaf = z.object({
+  /** 0 = bottom of the stem, 1 = just under the head. */
+  at: z.number().min(0).max(1),
+  length: z.number().positive().max(2),
+  width: z.number().positive().max(0.6),
+  /** Angle away from the stem. */
+  angle: z.number().min(0).max(90),
+  /** Which way round the stem the leaf faces. */
+  turn: z.number().default(0),
+});
+
+export const FlowerSpec = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  name: z.string().min(1),
+  plural: z.string().min(1),
+  /** Botanical genus, shown small in the catalogue. */
+  genus: z.string().min(1),
+  /** What the flower traditionally says, in one or two sentences. */
+  meaning: z.string().min(1),
+  /** What the person calls the second colour on this flower. */
+  detailLabel: z.string().min(1),
+  defaults: z.object({
+    main: z.enum(COLOUR_KEYS as [string, ...string[]]),
+    detail: z.enum(COLOUR_KEYS as [string, ...string[]]),
+  }),
+  head: z.array(HeadPart).min(1),
+  /** Scales the whole head. */
+  headScale: z.number().positive().default(1),
+  /** 0 = head follows the stem's direction, 1 = head always faces the sky. */
+  upright: z.number().min(0).max(1).default(0),
+  /** Handmade unevenness: 0 = machine perfect, 1 = clearly hand-twisted. */
+  wobble: z.number().min(0).max(1).default(0.35),
+  stem: z.object({
+    length: z.number().positive().max(5).default(3),
+    wire: z.number().min(0.02).max(0.1).default(0.045),
+    /** Sideways bow of the stem. */
+    bend: z.number().min(0).max(0.6).default(0.12),
+    leaves: z.array(Leaf).default([]),
+  }),
+  /** Rough count of 30 cm pipe cleaners per stem, by colour role. */
+  pipeCleaners: z.object({
+    main: z.number().min(0),
+    detail: z.number().min(0),
+    green: z.number().min(0),
+  }),
+});
+
+export type FlowerSpecInput = z.input<typeof FlowerSpec>;
+export type FlowerSpec = z.output<typeof FlowerSpec>;
+
+/** Parse and fill in defaults. Throws with a readable message if a spec is wrong. */
+export function defineFlower(input: FlowerSpecInput): FlowerSpec {
+  const result = FlowerSpec.safeParse(input);
+  if (!result.success) {
+    const issues = result.error.issues
+      .map((i) => `  ${i.path.join(".") || "(root)"}: ${i.message}`)
+      .join("\n");
+    throw new Error(`Flower spec "${input.id ?? "?"}" is invalid:\n${issues}`);
+  }
+  return result.data;
+}
