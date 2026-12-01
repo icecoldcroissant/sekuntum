@@ -24,8 +24,8 @@ function Framer({ bounds }: { bounds: Bounds | null }) {
     const key = `${bounds.top.toFixed(2)}:${bounds.halfWidth.toFixed(2)}:${aspect.toFixed(2)}`;
     if (goal.current?.key !== key) {
       const f = Math.tan((camera.fov * Math.PI) / 360);
-      const halfH = (bounds.top - bounds.bottom) / 2 + 0.25;
-      const distance = Math.max(halfH / f, (bounds.halfWidth + 0.35) / (f * aspect)) * 1.04;
+      const halfH = (bounds.top - bounds.bottom) / 2 + 0.35;
+      const distance = Math.max(halfH / f, (bounds.halfWidth + 0.45) / (f * aspect)) * 1.04;
       goal.current = { key, target: new THREE.Vector3(0, (bounds.top + bounds.bottom) / 2, 0), distance, done: false };
     }
     const g = goal.current;

@@ -19,7 +19,7 @@ export function Stage({ floor = -3.05, shadows = true }: { floor?: number; shado
         <Lightformer form="rect" intensity={0.8} position={[4, 0, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[4, 4, 1]} color="#fff1e0" />
       </Environment>
       {shadows && (
-        <ContactShadows position={[0, floor, 0]} opacity={0.32} scale={6} blur={2.6} far={4} color="#7a3a52" frames={1} />
+        <ContactShadows position={[0, floor, 0]} opacity={0.42} scale={6} blur={2.6} far={4} color="#0f2a21" frames={1} />
       )}
     </>
   );
