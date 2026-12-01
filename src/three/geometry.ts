@@ -73,6 +73,26 @@ export function stamenTip(length: number, spread: number): THREE.Vector3 {
   return new THREE.Vector3(spread, length, 0);
 }
 
+/**
+ * A short twig for sprays. `lean` tips it sideways (0 = straight up,
+ * 1 = mostly sideways); it curves gently out from the centre.
+ */
+export function twigWire(length: number, lean: number, wire: number) {
+  return cached(`twig:${r(length)}:${r(lean)}:${r(wire)}`, () => {
+    const tip = twigTip(length, lean);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(tip.x * 0.3, tip.y * 0.55, 0),
+      tip,
+    ]);
+    return new THREE.TubeGeometry(curve, 12, wire, 5, false);
+  });
+}
+
+export function twigTip(length: number, lean: number): THREE.Vector3 {
+  return new THREE.Vector3(lean * length, length * (1 - lean * 0.4), 0);
+}
+
 export function ball(radius: number) {
   return cached(`ball:${r(radius)}`, () => new THREE.SphereGeometry(radius, 24, 16));
 }

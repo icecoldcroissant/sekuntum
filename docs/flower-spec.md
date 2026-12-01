@@ -57,6 +57,36 @@ you would assemble them by hand.
 
 `count`, `length`, `spread` (how far the tips lean out), `lift`, `colour`, `tip`.
 
+### `cluster`: a spray of tiny pom-poms on twigs
+
+For baby's breath and other airy fillers.
+
+| Field | Default | What it does |
+|---|---|---|
+| `twigs` | | Number of twigs |
+| `length` | | Length of the longest twigs |
+| `spread` | | How far they lean out: 0 = straight up, 1 = sideways |
+| `buds` | | Pom-poms at the end of each twig |
+| `budRadius` | | Size of each pom-pom |
+| `lift` | 0 | Raises the spray along the head |
+| `colour` | | Colour role |
+| `altEvery`, `altColour` | 0 | Every nth pom-pom in another colour |
+
+## Florets: small flowers up the stem
+
+Spike flowers like stock carry their flowers along the stem instead of in
+one head. Add `florets` and each one is built from `parts`, like a tiny
+head (`petals`, `bud` and `coil` only). They spiral round the stem at the
+golden angle, so they never line up in rows.
+
+| Field | Default | What it does |
+|---|---|---|
+| `from`, `to` | `to`: 1 | Where the florets start and stop up the stem, 0 to 1 |
+| `count` | | Number of florets |
+| `parts` | | What one floret is made of |
+| `size` | `[1.2, 0.75]` | Floret size at the bottom and the top of the spike |
+| `detailEvery` | 0 | Every nth floret swaps `"main"` for `"detail"` |
+
 ## The rest of a spec
 
 | Field | What it does |

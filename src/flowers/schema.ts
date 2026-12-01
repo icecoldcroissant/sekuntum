@@ -80,7 +80,25 @@ export const Stamens = z.object({
   tip: ColourRef,
 });
 
-export const HeadPart = z.discriminatedUnion("kind", [PetalRing, Bud, Coil, Stamens]);
+/** A spray of tiny pom-poms on short twigs (baby's breath). */
+export const Cluster = z.object({
+  kind: z.literal("cluster"),
+  twigs: z.number().int().min(1).max(24),
+  /** Length of each twig. */
+  length: z.number().positive().max(1),
+  /** How far the twigs lean out: 0 = straight up, 1 = sideways. */
+  spread: z.number().min(0).max(1),
+  /** Pom-poms at the end of each twig. */
+  buds: z.number().int().min(1).max(6),
+  budRadius: z.number().positive().max(0.2),
+  lift: z.number().default(0),
+  colour: ColourRef,
+  /** Every nth pom-pom uses `altColour` instead (0 = never). */
+  altEvery: z.number().int().min(0).default(0),
+  altColour: ColourRef.optional(),
+});
+
+export const HeadPart = z.discriminatedUnion("kind", [PetalRing, Bud, Coil, Stamens, Cluster]);
 export type HeadPart = z.infer<typeof HeadPart>;
 export type PetalRingPart = z.infer<typeof PetalRing>;
 
@@ -123,6 +141,24 @@ export const FlowerSpec = z.object({
     bend: z.number().min(0).max(0.6).default(0.12),
     leaves: z.array(Leaf).default([]),
   }),
+  /**
+   * Small flowers along the top of the stem, for spike flowers like stock.
+   * Each floret is built from `parts`, like a tiny head.
+   */
+  florets: z
+    .object({
+      /** Where the florets start and stop up the stem, 0 to 1. */
+      from: z.number().min(0).max(1),
+      to: z.number().min(0).max(1).default(1),
+      count: z.number().int().min(1).max(40),
+      parts: z.array(z.discriminatedUnion("kind", [PetalRing, Bud, Coil])).min(1),
+      /** Floret size at the bottom and the top of the spike. */
+      size: z.tuple([z.number().positive(), z.number().positive()]).default([1.2, 0.75]),
+      /** Every nth floret swaps "main" for "detail" (0 = never). */
+      detailEvery: z.number().int().min(0).default(0),
+    })
+    .refine((f) => f.to > f.from, { message: "florets.to must be above florets.from" })
+    .optional(),
   /** Rough count of 30 cm pipe cleaners per stem, by colour role. */
   pipeCleaners: z.object({
     main: z.number().min(0),

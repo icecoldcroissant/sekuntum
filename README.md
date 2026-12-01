@@ -62,7 +62,7 @@ A few decisions worth knowing:
 | Phase | What | Status |
 |---|---|---|
 | 0 | Name, mood board, Tobi | Done |
-| 1 | Flower engine + catalogue | In progress |
+| 1 | Flower engine + catalogue (9 flowers) | Done |
 | 2 | Bouquet studio: arranging, wrapping, saving | |
 | 3 | Gift link + unwrapping experience | |
 | 4 | Pressed-flower journal and garden | |
