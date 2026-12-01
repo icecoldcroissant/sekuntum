@@ -9,6 +9,7 @@ export function SiteHeader() {
           happiest
         </Link>
         <nav aria-label="Main" className={styles.nav}>
+          <Link href="/studio">Studio</Link>
           <Link href="/flowers">The flowers</Link>
         </nav>
       </div>

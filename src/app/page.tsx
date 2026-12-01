@@ -15,7 +15,10 @@ export default function Home() {
           make <span aria-hidden="true">·</span> give <span aria-hidden="true">·</span> remember
         </p>
         <div className={styles.actions}>
-          <Link href="/flowers" className="pill primary">
+          <Link href="/studio" className="pill primary">
+            Make a bouquet
+          </Link>
+          <Link href="/flowers" className="pill">
             See the flowers
           </Link>
         </div>
