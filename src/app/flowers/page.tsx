@@ -10,7 +10,7 @@ export default function FlowersPage() {
   return (
     <main className={`wrap ${styles.page}`}>
       <header className={styles.head}>
-        <h1 className={styles.title}>The flowers</h1>
+        <h1 className={styles.title}>the flower shelf</h1>
         <p className={styles.lede}>
           Every flower here is twisted from pipe cleaners and built from a few lines of data.
           Open one to change its colours and see how it&apos;s made.

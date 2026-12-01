@@ -1,25 +1,46 @@
-/* Tokens from the Phase 0 mood board */
+/*
+ * The scrapbook craft table.
+ * Paper with real grain, kraft and blush cards held on with washi tape,
+ * torn paper labels, stamped tags for buttons, typewriter labels and
+ * handwriting in the margins. The 3D always sits on a green cutting mat.
+ */
 :root {
-  --paper: #fff7f8;
-  --blush: #f9d9e3;
+  --paper: #fffaf6;
+  --paper-2: #fdf0ea;
+  --desk: #f6e7df;
+  --kraft: #d6b48a;
+  --kraft-2: #c39b6c;
+  --kraft-ink: #4f3820;
+  --blush: #f8d3de;
+  --blush-2: #f2b9ca;
   --peony: #ee91b3;
-  --rose-ink: #b8325f;
+  --rose: #b8325f;
   --deep-rose: #8e1f47;
-  --stem: #4f7a2e;
-  --leaf: #8dbb5a;
-  --tobi-red: #a3172e;
-  --ink: #231c20;
-  --ink-soft: #5a3f4a;
-  --ink-muted: #6e5461;
-  --line: #efd3dc;
-  --card: #ffffff;
+  --tobi: #a3172e;
+  --mat: #2f5d4f;
+  --mat-2: #27503f;
+  --mat-ink: #d7eee3;
+  --leaf: #7fae4e;
+  --ink: #2a1f22;
+  --ink-soft: #5a4249;
+  --ink-muted: #75606a;
+  --line: #e9d3cb;
+
+  --tape-pink: rgba(241, 153, 186, 0.78);
+  --tape-mint: rgba(150, 208, 186, 0.8);
+  --tape-butter: rgba(246, 210, 116, 0.82);
+  --tape-blue: rgba(160, 196, 236, 0.8);
 
   --font-title: "Fraunces Variable", Georgia, serif;
   --font-body: "Nunito Variable", "Trebuchet MS", system-ui, sans-serif;
   --font-hand: "Caveat", "Comic Sans MS", cursive;
+  --font-type: "Special Elite", "Courier New", monospace;
 
-  --radius: 24px;
-  --page: min(1240px, 100% - 2 * max(5vw, 16px));
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .32  0 0 0 0 .22  0 0 0 0 .18  0 0 0 .11 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --fibres: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.02 .6' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .1  0 0 0 .16 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+
+  --shadow-paper: 0 1px 1px rgba(60, 30, 20, 0.08), 0 14px 28px -16px rgba(70, 35, 25, 0.45);
+  --page: min(1280px, 100% - 2 * max(4vw, 14px));
 }
 
 * {
@@ -29,17 +50,20 @@
 
 html {
   color-scheme: light;
+  scroll-padding-top: 80px;
 }
 
 body {
   margin: 0;
-  background-color: var(--paper);
-  background-image: radial-gradient(#f3d3dd 1px, transparent 1.2px);
-  background-size: 22px 22px;
   color: var(--ink);
   font: 17px/1.6 var(--font-body);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+  background-color: var(--desk);
+  background-image:
+    var(--grain),
+    radial-gradient(rgba(184, 50, 95, 0.13) 1.2px, transparent 1.4px);
+  background-size: 180px 180px, 24px 24px;
 }
 
 h1,
@@ -47,7 +71,7 @@ h2,
 h3 {
   font-family: var(--font-title);
   font-weight: 600;
-  line-height: 1.05;
+  line-height: 1.04;
   margin: 0;
   text-wrap: balance;
 }
@@ -61,13 +85,15 @@ a {
   color: inherit;
 }
 
-button {
+button,
+input,
+select {
   font: inherit;
   color: inherit;
 }
 
 :focus-visible {
-  outline: 3px solid var(--rose-ink);
+  outline: 3px solid var(--rose);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -75,41 +101,6 @@ button {
 .wrap {
   width: var(--page);
   margin-inline: auto;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: var(--card);
-  font-weight: 700;
-  font-size: 15px;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.pill:hover {
-  border-color: var(--peony);
-}
-
-.pill.primary {
-  background: var(--rose-ink);
-  border-color: var(--rose-ink);
-  color: #fff;
-}
-
-.pill.primary:hover {
-  background: var(--deep-rose);
-}
-
-.pill[aria-pressed="true"] {
-  background: var(--deep-rose);
-  border-color: var(--deep-rose);
-  color: #fff;
 }
 
 .sr-only {
@@ -129,8 +120,239 @@ button {
   font-weight: 700;
 }
 
+.type {
+  font-family: var(--font-type);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- paper ---------- */
+
+.paper {
+  position: relative;
+  background-color: #fffdfa;
+  background-image: var(--grain);
+  background-size: 180px 180px;
+  border-radius: 3px;
+  box-shadow: var(--shadow-paper);
+}
+
+.paper.blush {
+  background-color: #fde4ea;
+}
+
+.paper.kraft {
+  background-color: var(--kraft);
+  background-image: var(--fibres), var(--grain);
+  background-size: 240px 240px, 180px 180px;
+  color: var(--kraft-ink);
+}
+
+.paper.grid {
+  background-color: #fffdfa;
+  background-image:
+    var(--grain),
+    linear-gradient(rgba(79, 140, 200, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79, 140, 200, 0.16) 1px, transparent 1px);
+  background-size: 180px 180px, 20px 20px, 20px 20px;
+}
+
+.paper.lined {
+  background-color: #fffdfa;
+  background-image:
+    var(--grain),
+    linear-gradient(90deg, transparent 38px, rgba(220, 90, 120, 0.35) 38px, rgba(220, 90, 120, 0.35) 40px, transparent 40px),
+    repeating-linear-gradient(transparent 0 27px, rgba(79, 140, 200, 0.2) 27px 28px);
+  background-size: 180px 180px, 100% 100%, 100% 28px;
+}
+
+.tilt-l {
+  rotate: -0.8deg;
+}
+
+.tilt-r {
+  rotate: 0.7deg;
+}
+
+/* ---------- washi tape ---------- */
+
+.tape {
+  position: absolute;
+  z-index: 2;
+  width: 112px;
+  height: 30px;
+  top: -14px;
+  left: calc(50% - 56px);
+  rotate: -3deg;
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 12px),
+    var(--tape-pink);
+  clip-path: polygon(3% 0, 97% 4%, 100% 30%, 96% 55%, 100% 80%, 97% 100%, 2% 96%, 0 70%, 4% 45%, 0 20%);
+  pointer-events: none;
+}
+
+.tape.mint {
+  background-color: transparent;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 4px, transparent 4px 14px),
+    linear-gradient(var(--tape-mint), var(--tape-mint));
+}
+
+.tape.butter {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.6) 1.5px, transparent 2px),
+    linear-gradient(var(--tape-butter), var(--tape-butter));
+  background-size: 10px 10px, 100% 100%;
+}
+
+.tape.blue {
+  background-image:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.3) 0 5px, transparent 5px 10px),
+    linear-gradient(var(--tape-blue), var(--tape-blue));
+}
+
+.tape.tl {
+  top: -8px;
+  left: -26px;
+  width: 92px;
+  rotate: -38deg;
+}
+
+.tape.tr {
+  top: -8px;
+  left: auto;
+  right: -26px;
+  width: 92px;
+  rotate: 36deg;
+}
+
+/* ---------- torn paper label ---------- */
+
+.torn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: 100%;
+  padding: 6px 18px 8px;
+  background: #fffdfa var(--grain);
+  font-family: var(--font-type);
+  font-size: 18px;
+  color: var(--ink);
+  clip-path: polygon(0 8%, 6% 0, 14% 10%, 24% 2%, 34% 9%, 46% 1%, 58% 8%, 70% 0, 82% 9%, 92% 2%, 100% 10%, 99% 90%, 92% 100%, 80% 92%, 68% 100%, 55% 91%, 42% 100%, 30% 92%, 18% 100%, 8% 91%, 1% 100%);
+  filter: drop-shadow(0 2px 0 rgba(60, 30, 20, 0.08));
+}
+
+.torn.blush {
+  background-color: var(--blush);
+}
+
+.torn.kraft {
+  background-color: var(--kraft);
+  color: var(--kraft-ink);
+}
+
+/* ---------- tags (buttons) ---------- */
+
+.tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px 0 32px;
+  border: 0;
+  border-radius: 22px 6px 6px 22px / 50% 6px 6px 50%;
+  background: #fffdfa var(--grain);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(60, 30, 20, 0.12), 0 6px 14px -10px rgba(60, 30, 20, 0.6);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tag::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--desk);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.tag:hover {
+  transform: rotate(-2deg) translateY(-1px);
+}
+
+.tag:active {
+  transform: scale(0.97);
+}
+
+.tag.kraft {
+  background: var(--kraft) var(--fibres);
+  color: var(--kraft-ink);
+}
+
+.tag.red {
+  background: var(--tobi) var(--grain);
+  color: #fff;
+}
+
+.tag.rose,
+.tag[aria-pressed="true"] {
+  background: var(--rose) var(--grain);
+  color: #fff;
+}
+
+.tag.small {
+  min-height: 38px;
+  font-size: 14px;
+  padding: 0 14px 0 28px;
+}
+
+.tag.small::before {
+  left: 11px;
+  width: 8px;
+  height: 8px;
+  top: calc(50% - 4px);
+}
+
+/* ---------- stickers ---------- */
+
+.sticker {
+  filter: drop-shadow(0 2px 1px rgba(60, 30, 20, 0.22));
+}
+
+@media (max-width: 560px) {
+  .tape.tl {
+    left: -12px;
+  }
+
+  .tape.tr {
+    right: -12px;
+  }
+
+  .hide-sm {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
   }

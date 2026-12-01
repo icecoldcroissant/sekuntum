@@ -3,6 +3,7 @@ import "@fontsource-variable/fraunces/wght.css";
 import "@fontsource-variable/fraunces/wght-italic.css";
 import "@fontsource-variable/nunito/wght.css";
 import "@fontsource/caveat/latin-700.css";
+import "@fontsource/special-elite/latin-400.css";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fff7f8",
+  themeColor: "#f6e7df",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

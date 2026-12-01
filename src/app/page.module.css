@@ -1,81 +1,368 @@
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: clamp(24px, 5vw, 72px);
-  align-items: center;
-  min-height: calc(100svh - 72px);
-  padding-block: 32px 64px;
+.page {
+  padding-bottom: 60px;
 }
 
-.copy {
+/* ---------- the spread ---------- */
+
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
+  padding-top: 40px;
+}
+
+.sheet {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
+  padding: clamp(34px, 5vw, 56px) clamp(24px, 4vw, 52px) clamp(30px, 4vw, 44px);
+  rotate: -0.8deg;
+}
+
+.eyebrow {
+  font-size: 14px;
+  color: var(--ink-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .title {
+  font-size: clamp(44px, 6.4vw, 86px);
   font-style: italic;
-  font-size: clamp(48px, 8vw, 104px);
-  line-height: 0.96;
-  letter-spacing: -0.02em;
-  color: var(--rose-ink);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  color: var(--ink);
+}
+
+.title em {
+  color: var(--tobi);
+  background: linear-gradient(transparent 60%, rgba(248, 211, 222, 0.95) 60% 92%, transparent 92%);
+  padding: 0 4px;
 }
 
 .lede {
-  font-size: clamp(18px, 1.6vw, 21px);
   max-width: 34em;
+  font-size: 18px;
   color: var(--ink-soft);
 }
 
 .steps {
-  font-size: 34px;
+  font-size: 30px;
   color: var(--deep-rose);
+  rotate: -2deg;
+  width: max-content;
 }
 
 .steps span {
-  color: #d9a3b6;
-  margin-inline: 6px;
+  font-size: 20px;
+  color: var(--peony);
+  padding-inline: 6px;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
 }
 
-.tobi {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+.startHere {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 24px;
+  color: var(--rose);
+  rotate: -4deg;
+  translate: 0 -10px;
 }
 
-.tobi svg {
-  width: min(100%, 360px);
-  height: auto;
-  animation: bob 4.5s ease-in-out infinite;
+/* ---------- collage ---------- */
+
+.collage {
+  position: relative;
+  min-height: 520px;
+  display: grid;
+  place-items: center;
 }
 
-.caption {
-  font-size: 26px;
+.polaroid {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 16px 16px 20px;
+  background: #fffdfa var(--grain);
+  rotate: 3deg;
+  box-shadow: 0 22px 40px -22px rgba(40, 20, 10, 0.7);
+  animation: settle 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.photo {
+  display: grid;
+  place-items: end center;
+  width: min(300px, 64vw);
+  aspect-ratio: 1 / 1.1;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 30%, #fff 0, transparent 65%),
+    linear-gradient(#fde4ea, #f8d3de);
+}
+
+.polaroid figcaption {
+  margin-top: 12px;
+  font-size: 30px;
+  text-align: center;
   color: var(--deep-rose);
 }
 
-@keyframes bob {
-  50% {
-    transform: translateY(-8px) rotate(-1.5deg);
+.loose {
+  position: absolute;
+  z-index: 2;
+  animation: drift 6s ease-in-out infinite alternate;
+}
+
+.loose:nth-child(2) {
+  animation-delay: -2s;
+}
+
+.loose:nth-child(3) {
+  animation-delay: -4s;
+}
+
+.tobi {
+  position: absolute;
+  z-index: 0;
+  right: 2%;
+  bottom: -6%;
+  rotate: 10deg;
+  animation: peek 4s ease-in-out infinite;
+}
+
+.tobiSays {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 30%;
+  padding: 4px 14px 6px;
+  background: #fffdfa;
+  border-radius: 16px;
+  font-size: 22px;
+  color: var(--deep-rose);
+  box-shadow: 0 6px 14px -8px rgba(60, 30, 20, 0.5);
+  rotate: 4deg;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    rotate: 12deg;
+    translate: 0 30px;
   }
 }
 
-@media (max-width: 760px) {
-  .hero {
+@keyframes drift {
+  to {
+    translate: 0 -8px;
+  }
+}
+
+@keyframes peek {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+/* ---------- how it works ---------- */
+
+.how {
+  margin-top: 70px;
+}
+
+.cards {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+}
+
+.index {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 22px 22px;
+  background-color: #fffdfa;
+  background-image:
+    var(--grain),
+    linear-gradient(transparent 46px, rgba(220, 90, 120, 0.5) 46px 48px, transparent 48px),
+    repeating-linear-gradient(transparent 0 27px, rgba(79, 140, 200, 0.2) 27px 28px);
+  background-size: 180px 180px, 100% 100%, 100% 28px;
+  background-position: 0 0, 0 0, 0 20px;
+}
+
+.index:nth-child(1) {
+  rotate: -1.2deg;
+}
+
+.index:nth-child(2) {
+  rotate: 0.8deg;
+}
+
+.index:nth-child(3) {
+  rotate: -0.5deg;
+}
+
+.num {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.index h3 {
+  font-size: 40px;
+  color: var(--tobi);
+  line-height: 1;
+}
+
+.index p {
+  color: var(--ink-soft);
+  line-height: 28px;
+}
+
+.more {
+  margin-top: auto;
+  font-weight: 800;
+  color: var(--rose);
+  text-decoration: none;
+}
+
+.more:hover {
+  text-decoration: underline wavy;
+}
+
+.soon {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  padding: 1px 8px;
+  border: 2px solid var(--rose);
+  border-radius: 4px;
+  color: var(--rose);
+  font-size: 13px;
+  text-transform: uppercase;
+  rotate: 8deg;
+  opacity: 0.85;
+}
+
+/* ---------- her flowers ---------- */
+
+.sheetOfStickers {
+  margin-top: 70px;
+}
+
+.stickerSheet {
+  padding: 34px clamp(20px, 4vw, 40px) 26px;
+  rotate: 0.4deg;
+}
+
+.hers {
+  list-style: none;
+  margin: 20px 0 8px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 24px;
+}
+
+.her {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-decoration: none;
+  transition: translate 0.2s ease, rotate 0.2s ease;
+}
+
+.her:hover {
+  translate: 0 -6px;
+  rotate: -4deg;
+}
+
+.her :global(.hand) {
+  font-size: 30px;
+  color: var(--kraft-ink);
+  line-height: 1;
+}
+
+.genus {
+  font-size: 13px;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.allFlowers {
+  display: block;
+  width: max-content;
+  margin-left: auto;
+  font-size: 24px;
+  color: var(--kraft-ink);
+  text-decoration: none;
+}
+
+.allFlowers:hover {
+  text-decoration: underline wavy;
+}
+
+.foot {
+  margin-top: 60px;
+  text-align: center;
+  font-size: 22px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 900px) {
+  .spread {
     grid-template-columns: minmax(0, 1fr);
-    min-height: auto;
+    gap: 20px;
   }
+
+  .collage {
+    min-height: 460px;
+  }
+
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .startHere {
+    display: none;
+  }
+
+  .collage {
+    min-height: 420px;
+  }
+
   .tobi {
-    order: -1;
+    z-index: 2;
+    right: -2%;
+    bottom: -2%;
   }
+
   .tobi svg {
-    width: 220px;
+    width: 130px;
+    height: 130px;
+  }
+
+  .tobiSays {
+    bottom: 22%;
+  }
+
+  .loose svg {
+    width: 58px;
+    height: 58px;
   }
 }

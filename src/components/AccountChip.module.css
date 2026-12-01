@@ -1,0 +1,64 @@
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.who {
+  font-size: 13px;
+  color: var(--ink-muted);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wrapper {
+  position: relative;
+}
+
+.card {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 14px);
+  width: min(320px, 88vw);
+  padding: 22px 20px 18px;
+  rotate: 1deg;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form label {
+  font-size: 15px;
+}
+
+.form input {
+  min-height: 44px;
+  font-size: 16px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px dashed var(--kraft-2);
+  background: transparent;
+  font-family: var(--font-hand);
+  font-size: 24px;
+}
+
+.form input:focus {
+  outline: none;
+  border-bottom-color: var(--rose);
+}
+
+.error {
+  color: #a3172e;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.note {
+  font-size: 13px;
+  color: var(--ink-muted);
+}

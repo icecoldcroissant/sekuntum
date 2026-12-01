@@ -31,7 +31,12 @@ export function Catalogue() {
       <ul className={styles.grid}>
         {CATALOG.map((f, i) => (
           <li key={f.id}>
-            <Link href={`/flowers/${f.id}`} className={styles.card}>
+            <Link
+              href={`/flowers/${f.id}`}
+              className={`paper ${styles.card}`}
+              style={{ "--tilt": `${[-1.2, 0.8, -0.4, 1.1, -0.9][i % 5]}deg` } as React.CSSProperties}
+            >
+              <span className={`tape ${["", "mint", "butter", "blue"][i % 4]}`} />
               <View className={styles.view}>
                 <PerspectiveCamera makeDefault position={[0, 1.25, 4.1]} rotation={[-0.3, 0, 0]} fov={30} />
                 <Stage shadows={false} />
@@ -46,11 +51,13 @@ export function Catalogue() {
                   </Spin>
                 </group>
               </View>
-              <div className={styles.text}>
-                <div className={styles.nameRow}>
-                  <h2 className={styles.name}>{f.name}</h2>
-                  <span className={styles.genus}>{f.genus}</span>
-                </div>
+              <div className={styles.label}>
+                <p className={`type ${styles.labelHead}`}>
+                  <span>happiest herbarium</span>
+                  <span>no. {String(i + 1).padStart(2, "0")}</span>
+                </p>
+                <h2 className={`hand ${styles.name}`}>{f.name}</h2>
+                <p className={`type ${styles.genus}`}>{f.genus}</p>
                 <p className={styles.meaning}>{f.meaning}</p>
               </div>
             </Link>
