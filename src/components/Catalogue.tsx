@@ -6,11 +6,17 @@ import Link from "next/link";
 import { useRef } from "react";
 import { CATALOG } from "@/flowers/catalog";
 import { hexOf, type ColourKey } from "@/flowers/palette";
+import type { FlowerSpec } from "@/flowers/schema";
 import { Flower } from "@/three/Flower";
 import { Stage } from "@/three/Stage";
 import { Spin } from "./Spin";
 import styles from "./Catalogue.module.css";
 import { useReducedMotion } from "./useReducedMotion";
+
+/** Spike flowers carry their colour down the stem, so frame them lower. */
+function cardLift(f: FlowerSpec) {
+  return f.florets ? -0.25 + (1 - f.florets.from) * f.stem.length * 0.5 : -0.25;
+}
 
 /**
  * Every card draws a live 3D flower, but the page has a single WebGL canvas:
@@ -29,7 +35,7 @@ export function Catalogue() {
               <View className={styles.view}>
                 <PerspectiveCamera makeDefault position={[0, 1.25, 4.1]} rotation={[-0.3, 0, 0]} fov={30} />
                 <Stage shadows={false} />
-                <group position={[0, -0.25, 0]}>
+                <group position={[0, cardLift(f), 0]}>
                   <Spin speed={reduceMotion ? 0 : 0.3 + i * 0.03}>
                     <Flower
                       spec={f}

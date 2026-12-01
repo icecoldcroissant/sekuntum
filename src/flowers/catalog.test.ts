@@ -22,11 +22,26 @@ describe("flower catalogue", () => {
     }
   });
 
-  it("every head uses the main colour somewhere", () => {
+  it("every flower uses its main colour somewhere", () => {
     for (const f of CATALOG) {
-      const usesMain = f.head.some((p) => "colour" in p && p.colour === "main");
+      const parts = [...f.head, ...(f.florets?.parts ?? [])];
+      const usesMain = parts.some((p) => p.colour === "main");
       expect(usesMain, f.id).toBe(true);
     }
+  });
+
+  it("has the nine starter flowers", () => {
+    expect(CATALOG.map((f) => f.id)).toEqual([
+      "rose",
+      "lily",
+      "tulip",
+      "peony",
+      "gerbera",
+      "sunflower",
+      "daisy",
+      "stock",
+      "babys-breath",
+    ]);
   });
 
   it("finds flowers by id", () => {
@@ -35,7 +50,48 @@ describe("flower catalogue", () => {
   });
 });
 
+const base = {
+  id: "test",
+  name: "Test",
+  plural: "tests",
+  genus: "Testus",
+  meaning: "A test.",
+  detailLabel: "Centre",
+  defaults: { main: "white", detail: "pink" },
+  stem: {},
+  pipeCleaners: { main: 1, detail: 0, green: 1 },
+} as const;
+
 describe("defineFlower", () => {
+  it("accepts a spray head and fills its defaults", () => {
+    const f = defineFlower({
+      ...base,
+      head: [{ kind: "cluster", twigs: 5, length: 0.4, spread: 0.5, buds: 2, budRadius: 0.05, colour: "main" }],
+    });
+    const c = f.head[0];
+    expect(c.kind === "cluster" && c.altEvery).toBe(0);
+  });
+
+  it("accepts florets and fills their size", () => {
+    const f = defineFlower({
+      ...base,
+      head: [{ kind: "bud", radius: 0.07, colour: "leaf" }],
+      florets: { from: 0.6, count: 8, parts: [{ kind: "bud", radius: 0.04, colour: "main" }] },
+    });
+    expect(f.florets?.to).toBe(1);
+    expect(f.florets?.size).toEqual([1.2, 0.75]);
+  });
+
+  it("rejects florets that end below where they start", () => {
+    expect(() =>
+      defineFlower({
+        ...base,
+        head: [{ kind: "bud", radius: 0.07, colour: "leaf" }],
+        florets: { from: 0.8, to: 0.5, count: 8, parts: [{ kind: "bud", radius: 0.04, colour: "main" }] },
+      }),
+    ).toThrow(/florets\.to must be above florets\.from/);
+  });
+
   it("fills in defaults", () => {
     const f = defineFlower({
       id: "test",

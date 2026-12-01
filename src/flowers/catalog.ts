@@ -129,7 +129,136 @@ export const peony = defineFlower({
   pipeCleaners: { main: 5, detail: 1, green: 1.5 },
 });
 
-export const CATALOG: readonly FlowerSpec[] = [lily, gerbera, tulip, daisy, peony];
+export const rose = defineFlower({
+  id: "rose",
+  name: "Rose",
+  plural: "roses",
+  genus: "Rosa",
+  meaning:
+    "Love and romance. Red is the classic \"I love you\"; pink says gratitude and admiration.",
+  detailLabel: "Inner bud",
+  defaults: { main: "pink", detail: "rose" },
+  head: [
+    { kind: "petals", count: 6, length: 0.5, width: 0.3, curl: 0.05, tilt: 76, twist: 0, colour: "main" },
+    { kind: "petals", count: 6, length: 0.46, width: 0.3, curl: -0.1, tilt: 60, twist: 30, colour: "main" },
+    { kind: "petals", count: 5, length: 0.4, width: 0.27, curl: -0.12, tilt: 43, twist: 12, colour: "main" },
+    { kind: "petals", count: 4, length: 0.32, width: 0.23, curl: -0.1, tilt: 23, twist: 45, colour: "main" },
+    { kind: "petals", count: 3, length: 0.24, width: 0.18, curl: -0.08, tilt: 7, twist: 20, colour: "detail" },
+    { kind: "bud", radius: 0.07, lift: 0.1, colour: "detail" },
+  ],
+  wobble: 0.3,
+  stem: {
+    length: 3,
+    bend: 0.1,
+    leaves: [
+      { at: 0.45, length: 0.42, width: 0.16, angle: 44, turn: 20 },
+      { at: 0.62, length: 0.36, width: 0.14, angle: 40, turn: 200 },
+    ],
+  },
+  pipeCleaners: { main: 4, detail: 1, green: 1.5 },
+});
+
+export const sunflower = defineFlower({
+  id: "sunflower",
+  name: "Sunflower",
+  plural: "sunflowers",
+  genus: "Helianthus",
+  meaning: "Adoration and loyalty, after the way young sunflowers turn to follow the sun.",
+  detailLabel: "Centre",
+  defaults: { main: "yellow", detail: "brown" },
+  head: [
+    { kind: "petals", count: 24, length: 0.7, width: 0.09, curl: -0.04, tilt: 81, wire: 0.032, colour: "main" },
+    { kind: "petals", count: 18, length: 0.5, width: 0.08, tilt: 74, twist: 7.5, lift: 0.02, wire: 0.03, colour: "main" },
+    { kind: "bud", radius: 0.34, squash: 0.4, lift: 0.04, colour: "detail" },
+  ],
+  headScale: 1.15,
+  wobble: 0.3,
+  stem: {
+    length: 3.2,
+    wire: 0.05,
+    bend: 0.1,
+    leaves: [
+      { at: 0.4, length: 0.6, width: 0.22, angle: 48, turn: 60 },
+      { at: 0.6, length: 0.5, width: 0.2, angle: 44, turn: 240 },
+    ],
+  },
+  pipeCleaners: { main: 4, detail: 1, green: 1.5 },
+});
+
+export const stock = defineFlower({
+  id: "stock",
+  name: "Stock",
+  plural: "stock stems",
+  genus: "Matthiola",
+  meaning: "Lasting beauty and a happy life. Loved for its sweet, clove-like scent.",
+  detailLabel: "Second colour",
+  defaults: { main: "blush", detail: "white" },
+  head: [{ kind: "bud", radius: 0.07, squash: 1.3, colour: "leaf" }],
+  wobble: 0.3,
+  stem: {
+    length: 3,
+    bend: 0.06,
+    leaves: [
+      { at: 0.25, length: 0.55, width: 0.1, angle: 30, turn: 10 },
+      { at: 0.4, length: 0.5, width: 0.1, angle: 28, turn: 160 },
+    ],
+  },
+  florets: {
+    from: 0.58,
+    to: 0.97,
+    count: 16,
+    parts: [
+      { kind: "petals", count: 4, length: 0.17, width: 0.1, tilt: 63, wire: 0.028, colour: "main" },
+      { kind: "bud", radius: 0.035, colour: "pollen" },
+    ],
+    size: [1.25, 0.7],
+    detailEvery: 3,
+  },
+  pipeCleaners: { main: 4, detail: 2, green: 1 },
+});
+
+export const babysBreath = defineFlower({
+  id: "babys-breath",
+  name: "Baby's breath",
+  plural: "baby's breath sprigs",
+  genus: "Gypsophila",
+  meaning: "Everlasting love and pure feelings. The soft cloud around every other flower.",
+  detailLabel: "Some buds",
+  defaults: { main: "white", detail: "white" },
+  head: [
+    {
+      kind: "cluster",
+      twigs: 16,
+      length: 0.62,
+      spread: 0.95,
+      buds: 3,
+      budRadius: 0.045,
+      colour: "main",
+      altEvery: 4,
+      altColour: "detail",
+    },
+  ],
+  wobble: 0.4,
+  stem: {
+    length: 2.6,
+    wire: 0.03,
+    bend: 0.2,
+    leaves: [{ at: 0.3, length: 0.3, width: 0.05, angle: 36, turn: 90 }],
+  },
+  pipeCleaners: { main: 2, detail: 0, green: 1 },
+});
+
+export const CATALOG: readonly FlowerSpec[] = [
+  rose,
+  lily,
+  tulip,
+  peony,
+  gerbera,
+  sunflower,
+  daisy,
+  stock,
+  babysBreath,
+];
 
 export function getFlower(id: string): FlowerSpec | undefined {
   return CATALOG.find((f) => f.id === id);

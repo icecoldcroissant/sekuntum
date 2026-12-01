@@ -13,6 +13,8 @@ import {
   stamenTip,
   stamenWire,
   stemCurve,
+  twigTip,
+  twigWire,
   veinLine,
 } from "./geometry";
 import { pipeCleaner } from "./pipeCleaner";
@@ -80,6 +82,9 @@ export function Flower({
       {showStem && (
         <>
           <mesh geometry={stem.geometry} material={pipeCleaner(NATURE.stem)} />
+          {spec.florets && (
+            <Florets florets={spec.florets} curve={stem.curve} paint={paint} wobble={amount} seed={seed} />
+          )}
           {spec.stem.leaves.map((leaf, i) => {
             const p = stem.curve.getPoint(leaf.at);
             return (
@@ -110,6 +115,56 @@ export function Flower({
   );
 }
 
+type Paint = (ref: ColourRef) => THREE.Material;
+
+/** Small flowers spiralling up the top of the stem (stock, snapdragons). */
+function Florets({
+  florets,
+  curve,
+  paint,
+  wobble,
+  seed,
+}: {
+  florets: NonNullable<FlowerSpec["florets"]>;
+  curve: THREE.CatmullRomCurve3;
+  paint: Paint;
+  wobble: number;
+  seed: number;
+}) {
+  const placed = useMemo(() => {
+    const { from, to, count, size } = florets;
+    return Array.from({ length: count }, (_, i) => {
+      const f = count === 1 ? 1 : i / (count - 1);
+      const t = from + (to - from) * f;
+      const angle = i * 137.5 * DEG;
+      const side = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+      const dir = curve.getTangent(t).multiplyScalar(0.55).add(side).normalize();
+      return {
+        position: curve.getPoint(t),
+        quaternion: new THREE.Quaternion().setFromUnitVectors(UP, dir),
+        scale: size[0] + (size[1] - size[0]) * f,
+        swap: florets.detailEvery > 0 && i % florets.detailEvery === 0,
+      };
+    });
+  }, [florets, curve]);
+
+  const swapped: Paint = (ref) => paint(ref === "main" ? "detail" : ref);
+
+  return (
+    <>
+      {placed.map((p, i) => (
+        <group key={i} position={p.position} quaternion={p.quaternion} scale={p.scale}>
+          {florets.parts.map((part, j) => (
+            <group key={j} position={[0, part.lift, 0]}>
+              <Part part={part} index={i * 10 + j} paint={p.swap ? swapped : paint} wobble={wobble} seed={seed} />
+            </group>
+          ))}
+        </group>
+      ))}
+    </>
+  );
+}
+
 function Part({
   part,
   index,
@@ -119,7 +174,7 @@ function Part({
 }: {
   part: HeadPart;
   index: number;
-  paint: (ref: ColourRef) => THREE.Material;
+  paint: Paint;
   wobble: number;
   seed: number;
 }) {
@@ -151,6 +206,42 @@ function Part({
       return <mesh geometry={ball(part.radius)} scale={[1, part.squash, 1]} material={paint(part.colour)} />;
     case "coil":
       return <mesh geometry={coil(part.radius, part.wire)} rotation={[Math.PI / 2, 0, 0]} material={paint(part.colour)} />;
+    case "cluster": {
+      const leans = [0.3, 0.65, 1];
+      const lengths = [1, 0.8, 0.62];
+      return (
+        <>
+          {Array.from({ length: part.twigs }, (_, k) => {
+            const variant = k % 3;
+            const lean = part.spread * leans[variant];
+            const length = part.length * lengths[variant];
+            const tip = twigTip(length, lean);
+            return (
+              <group key={k} rotation={[0, (k * 137.5 + index * 23) * DEG, 0]}>
+                <mesh geometry={twigWire(length, lean, 0.014)} material={paint("stem")} />
+                {Array.from({ length: part.buds }, (_, j) => {
+                  const a = j * 2.1 + k;
+                  const n = k * part.buds + j;
+                  const alt = part.altEvery > 0 && part.altColour && n % part.altEvery === 0;
+                  return (
+                    <mesh
+                      key={j}
+                      geometry={ball(part.budRadius)}
+                      position={[
+                        tip.x + part.budRadius * 1.2 * Math.cos(a),
+                        tip.y + part.budRadius * 0.8 * (j % 2),
+                        part.budRadius * 1.2 * Math.sin(a),
+                      ]}
+                      material={paint(alt ? part.altColour! : part.colour)}
+                    />
+                  );
+                })}
+              </group>
+            );
+          })}
+        </>
+      );
+    }
     case "stamens": {
       const wireGeo = stamenWire(part.length, part.spread, 0.014);
       const tip = stamenTip(part.length, part.spread);
