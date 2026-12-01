@@ -1,0 +1,125 @@
+/* Tokens from the Phase 0 mood board */
+:root {
+  --paper: #fff7f8;
+  --blush: #f9d9e3;
+  --peony: #ee91b3;
+  --rose-ink: #b8325f;
+  --deep-rose: #8e1f47;
+  --stem: #4f7a2e;
+  --leaf: #8dbb5a;
+  --tobi-red: #a3172e;
+  --ink: #231c20;
+  --ink-soft: #5a3f4a;
+  --ink-muted: #6e5461;
+  --line: #efd3dc;
+  --card: #ffffff;
+
+  --font-title: "Fraunces Variable", Georgia, serif;
+  --font-body: "Nunito Variable", "Trebuchet MS", system-ui, sans-serif;
+  --font-hand: "Caveat", "Comic Sans MS", cursive;
+
+  --radius: 24px;
+  --page: min(1240px, 100% - 2 * max(5vw, 16px));
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  background-image: radial-gradient(#f3d3dd 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font: 17px/1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  font-weight: 600;
+  line-height: 1.05;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--rose-ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.wrap {
+  width: var(--page);
+  margin-inline: auto;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pill:hover {
+  border-color: var(--peony);
+}
+
+.pill.primary {
+  background: var(--rose-ink);
+  border-color: var(--rose-ink);
+  color: #fff;
+}
+
+.pill.primary:hover {
+  background: var(--deep-rose);
+}
+
+.pill[aria-pressed="true"] {
+  background: var(--deep-rose);
+  border-color: var(--deep-rose);
+  color: #fff;
+}
+
+.hand {
+  font-family: var(--font-hand);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

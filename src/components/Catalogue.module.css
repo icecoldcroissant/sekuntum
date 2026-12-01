@@ -1,0 +1,72 @@
+.root {
+  position: relative;
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.card:hover {
+  border-color: var(--peony);
+  transform: translateY(-3px);
+}
+
+.view {
+  height: 320px;
+  background: linear-gradient(#fff7f8, #fdeef3);
+  border-bottom: 1.5px solid var(--line);
+}
+
+.text {
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nameRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.name {
+  font-size: 28px;
+}
+
+.genus {
+  font-family: var(--font-title);
+  font-style: italic;
+  color: var(--ink-muted);
+  font-size: 16px;
+}
+
+.meaning {
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.canvas {
+  position: fixed !important;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
