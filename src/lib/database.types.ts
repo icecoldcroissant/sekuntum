@@ -34,9 +34,35 @@ export type Database = {
         };
         Relationships: [];
       };
+      shared_bouquets: {
+        Row: {
+          bouquet: NonNullable<Json>;
+          created_at: string;
+          id: string;
+          owner: string;
+        };
+        Insert: {
+          bouquet: NonNullable<Json>;
+          created_at?: string;
+          id?: string;
+          owner?: string;
+        };
+        Update: {
+          bouquet?: NonNullable<Json>;
+          created_at?: string;
+          id?: string;
+          owner?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      get_shared_bouquet: {
+        Args: { share_id: string };
+        Returns: Json;
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };

@@ -34,15 +34,18 @@ export function pipeCleanerLines(b: Bouquet): PartLine[] {
     .sort((a, b) => b.count - a.count);
 }
 
-export function floristLines(b: Bouquet): PartLine[] {
+/** One kind of flower in one colour, with how many: the numbered lines of a florist brief. */
+export type FlowerGroup = { n: number; flower: string; main: ColourKey; detail: ColourKey; count: number; text: string };
+
+export function flowerGroups(b: Pick<Bouquet, "stems">): FlowerGroup[] {
   const merged = new Map<string, { flower: string; main: ColourKey; detail: ColourKey; count: number }>();
   for (const s of b.stems) {
-    const key = `${s.flower}|${s.main}|${s.detail}`;
+    const key = groupKey(s.flower, s.main, s.detail);
     const m = merged.get(key);
     if (m) m.count += s.count;
     else merged.set(key, { flower: s.flower, main: s.main as ColourKey, detail: s.detail as ColourKey, count: s.count });
   }
-  const lines: PartLine[] = [];
+  const groups: FlowerGroup[] = [];
   for (const m of merged.values()) {
     const spec = getFlower(m.flower);
     if (!spec) continue;
@@ -54,17 +57,29 @@ export function floristLines(b: Bouquet): PartLine[] {
         ? `, mixed with ${c}`
         : ` with ${c} ${spec.detailLabel.toLowerCase()}`;
     }
-    lines.push({ colour: m.main, count: m.count, text: `${name(m.main)} ${flower}${detail}` });
+    groups.push({ ...m, n: groups.length + 1, text: `${name(m.main)} ${flower}${detail}` });
   }
+  return groups;
+}
+
+export const groupKey = (flower: string, main: string, detail: string) => `${flower}|${main}|${detail}`;
+
+/** The wrap in words: "Blush paper over a white inner layer, rose ribbon". */
+export function wrapText(b: Bouquet): string {
+  const w = b.wrap;
+  return w.style === "none"
+    ? `${name(w.ribbon as ColourKey)} ribbon tied round the stems`
+    : `${name(w.paper as ColourKey)} paper${w.style === "cone" ? ` over a ${name(w.inner as ColourKey).toLowerCase()} inner layer` : ""}, ${name(w.ribbon as ColourKey).toLowerCase()} ribbon`;
+}
+
+export function floristLines(b: Bouquet): PartLine[] {
+  const lines: PartLine[] = flowerGroups(b).map((g) => ({ colour: g.main, count: g.count, text: g.text }));
   if (b.greenery) lines.push({ colour: "green", count: b.greenery, text: "leaves or greenery around the edge" });
   const w = b.wrap;
   lines.push({
     colour: w.style === "none" ? (w.ribbon as ColourKey) : (w.paper as ColourKey),
     count: null,
-    text:
-      w.style === "none"
-        ? `${name(w.ribbon as ColourKey)} ribbon tied round the stems`
-        : `${name(w.paper as ColourKey)} paper${w.style === "cone" ? ` over a ${name(w.inner as ColourKey).toLowerCase()} inner layer` : ""}, ${name(w.ribbon as ColourKey).toLowerCase()} ribbon`,
+    text: wrapText(b),
   });
   if (b.card) lines.push({ colour: null, count: null, text: `Card: "${b.card.message || "For you, with love"}"` });
   if (b.tobi) lines.push({ colour: "red", count: null, text: "Little Tobi (red and black octopus)" });

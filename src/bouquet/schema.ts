@@ -36,6 +36,28 @@ export const WRAPS = [
 ] as const;
 export type WrapId = (typeof WRAPS)[number]["id"];
 
+export const SIZES = [
+  { id: "small", label: "Small", hint: "a handful" },
+  { id: "medium", label: "Medium", hint: "the usual" },
+  { id: "large", label: "Large", hint: "an armful" },
+  { id: "grand", label: "Extra large", hint: "a statement" },
+] as const;
+export type SizeId = (typeof SIZES)[number]["id"];
+
+/** What the florist needs besides the flowers. */
+export const Brief = z.object({
+  /** Rough budget in ringgit. */
+  budget: z.number().int().min(0).max(100000).nullable().default(null),
+  size: z.enum(["small", "medium", "large", "grand"]).nullable().default(null),
+  /** Local date and time to collect it, as "YYYY-MM-DDTHH:mm". */
+  pickup: z.string().max(20).nullable().default(null),
+  /** The florist may use a similar flower or colour if one is out of stock. */
+  swapOk: z.boolean().default(true),
+  notes: z.string().max(300).default(""),
+});
+export type Brief = z.output<typeof Brief>;
+export const EMPTY_BRIEF: Brief = { budget: null, size: null, pickup: null, swapOk: true, notes: "" };
+
 export const Bouquet = z.object({
   version: z.literal(1).default(1),
   name: z.string().max(80).default(""),
@@ -59,6 +81,8 @@ export const Bouquet = z.object({
     .default(null),
   /** Changes the arrangement without changing the flowers. */
   seed: z.number().int().min(1).default(1),
+  /** Budget, size, pickup and notes for the florist. */
+  brief: Brief.default(EMPTY_BRIEF),
 });
 export type Bouquet = z.output<typeof Bouquet>;
 export type BouquetInput = z.input<typeof Bouquet>;
