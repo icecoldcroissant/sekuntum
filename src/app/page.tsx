@@ -30,8 +30,8 @@ export default function Home() {
             she&apos;s the happiest when she gets <em>flowers</em>
           </h1>
           <p className={styles.lede}>
-            A little workbench for making her bouquets out of pipe cleaners. Pick the flowers,
-            twist the colours, wrap it up, and keep every one you give.
+            A little workbench for designing her bouquets. Pick the flowers, colours and wrap, see
+            it in 3D, and send the florist exactly what you mean. Or twist it from pipe cleaners.
           </p>
           <p className={`hand ${styles.steps}`}>
             make <span aria-hidden="true">✿</span> give <span aria-hidden="true">✿</span> remember
@@ -85,7 +85,7 @@ export default function Home() {
           <li className={`paper ${styles.index}`}>
             <span className={`type ${styles.num}`}>01</span>
             <h3 className="hand">make</h3>
-            <p>Tap flowers out of the buckets, pick the pipe-cleaner colours, wrap it up. You get a shopping list too.</p>
+            <p>Tap flowers out of the buckets, pick the colours, wrap it up. You get a list for the florist too.</p>
             <Link href="/studio" className={styles.more}>
               open the workbench →
             </Link>

@@ -1,8 +1,9 @@
 # she's the happiest when she gets flowers
 
 A little flower studio made by one person for one person: **make** a bouquet,
-**give** it to her, **remember** it. Every flower is a pipe-cleaner model
-built live in 3D from a few lines of data.
+**give** it to her, **remember** it. Design it in 3D, then show the florist
+exactly what you mean. Every flower is built live from a few lines of data,
+as a fresh flower or as a pipe-cleaner model you can twist yourself.
 
 Short name: **Happiest**. Repo: `sekuntum`.
 
@@ -61,6 +62,22 @@ stickers drawn from the same specs as the 3D, Tobi peeking over a card, the
 cutting mat, the sticky-note toast). Small sound effects are synthesised with
 Web Audio (no files) and can be muted from the header.
 
+Phones come first. On a phone the workbench pins the mat to the top of the
+screen and puts the flowers, your hand, the wrap, the extras and the list in
+tabs along the bottom.
+
+## Looks and quality
+
+- **Fresh or pipe cleaner.** One switch, remembered per browser
+  (`src/lib/prefs.ts`). Fresh petals are filled surfaces that cup, recurve and
+  ruffle (`src/three/fresh.ts`), with colour baked into the geometry so one
+  material draws every petal. Each petal ring can carry `fresh` hints in its
+  spec (shape, cup, ruffle, width, throat colour).
+- **3D quality.** Auto, Smooth, Sharp or Best (`src/three/QualityCanvas.tsx`).
+  Auto starts sharp and drops the resolution if the device struggles.
+  The studio and flower pages only draw a new frame when something changes,
+  unless the bouquet is turning.
+
 ## How it's built
 
 ```
@@ -116,7 +133,8 @@ A few decisions worth knowing:
 | 0 | Name, mood board, Tobi | Done |
 | 1 | Flower engine + catalogue (9 flowers) | Done |
 | 2 | Bouquet studio: arranging, wrapping, saving to Supabase, scrapbook redesign | Done |
-| 3 | Gift link + unwrapping experience | |
-| 4 | Pressed-flower journal and garden | |
-| 5 | Surprise engine, mood-to-bouquet AI, build guides, florist sheet | |
-| 6 | More art styles, installable app | |
+| A | Phone-first workbench, adjustable 3D quality, drawing on demand | Done |
+| B | Fresh-flower look (lily, peony and stock tuned first), more florist flowers and wraps | In progress |
+| C | Florist brief: WhatsApp image card, link, PDF and copy text | |
+| D | Variety and memory: given history, her profile, surprises that avoid repeats | |
+| E | Ready for other people: profiles, sign-up, first-time walkthrough | |
