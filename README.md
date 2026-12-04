@@ -78,6 +78,24 @@ tabs along the bottom.
   The studio and flower pages only draw a new frame when something changes,
   unless the bouquet is turning.
 
+## Sending it to the florist
+
+The **Florist** tab holds the brief (budget in RM, size, pickup date and
+time, whether swaps are OK, notes) and the **Send to florist** button. It makes:
+
+- **A picture card** (`src/share/card.ts`): the bouquet from the front with a
+  number on each kind of flower, the numbered list, then wrap, size, budget,
+  pickup, card message, swaps and notes. On phones it goes straight into the
+  share sheet, so you can pick WhatsApp and the florist's chat.
+- **A 3D link** (`/b/<id>`): signed in, the bouquet is copied to the
+  `shared_bouquets` table and the link is short; anyone with it can open
+  that one bouquet (through `get_shared_bouquet`), and nobody can list them.
+  Signed out, the whole bouquet is packed into the link itself (`/b/x#...`).
+- **A PDF** (`src/share/pdf.ts`): the card on one A4 page, written by hand
+  without a PDF library.
+- **The message** (`src/bouquet/brief.ts`): the same brief as text, ready to
+  paste into WhatsApp.
+
 ## How it's built
 
 ```
@@ -135,6 +153,6 @@ A few decisions worth knowing:
 | 2 | Bouquet studio: arranging, wrapping, saving to Supabase, scrapbook redesign | Done |
 | A | Phone-first workbench, adjustable 3D quality, drawing on demand | Done |
 | B | Fresh-flower look (lily, peony and stock tuned first), more florist flowers and wraps | In progress |
-| C | Florist brief: WhatsApp image card, link, PDF and copy text | |
+| C | Florist brief: WhatsApp image card, 3D link, PDF and copy text | Done |
 | D | Variety and memory: given history, her profile, surprises that avoid repeats | |
 | E | Ready for other people: profiles, sign-up, first-time walkthrough | |

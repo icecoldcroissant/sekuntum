@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { floristLines, listText, pipeCleanerLines } from "@/bouquet/parts";
 import { DEFAULT_BOUQUET, PRESETS } from "@/bouquet/presets";
-import { MAX_STEMS, readBouquet, SHAPES, signature, totalStems, WRAPS, type Bouquet, type ShapeId, type WrapId } from "@/bouquet/schema";
+import { MAX_STEMS, readBouquet, SHAPES, signature, totalStems, WRAPS, type Bouquet, type Brief, type ShapeId, type WrapId } from "@/bouquet/schema";
 import { newId, store, useSavedBouquets, type SavedBouquet } from "@/bouquet/store";
 import { summarise } from "@/bouquet/summary";
 import { PALETTES, surprise, type PaletteId } from "@/bouquet/surprise";
@@ -11,15 +11,19 @@ import { getFlower } from "@/flowers/catalog";
 import { hexOf, type ColourKey } from "@/flowers/palette";
 import { look as lookPref } from "@/lib/prefs";
 import { sound } from "@/lib/sound";
+import { CARD_PHOTO } from "@/share/card";
 import { CuttingMat } from "../ui/CuttingMat";
 import { FlowerSticker } from "../ui/FlowerSticker";
 import { StickyNote } from "../ui/StickyNote";
 import { TobiPeek, type TobiMood } from "../ui/TobiPeek";
 import { useReducedMotion } from "../useReducedMotion";
 import { LookSwitch, QualityPicker } from "../ViewSettings";
+import briefStyles from "./Brief.module.css";
+import { BriefCard } from "./BriefCard";
 import { Buckets, DRAG_TYPE } from "./Buckets";
 import { SavedBouquets } from "./SavedBouquets";
-import { StudioStage } from "./StudioStage";
+import { SendSheet } from "./SendSheet";
+import { StudioStage, type Snapshot } from "./StudioStage";
 import styles from "./Studio.module.css";
 import { PaletteStrip, Swatch } from "./Swatches";
 
@@ -54,7 +58,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "hand", label: "In hand", icon: "M7 21l3-9M12 21V11M17 21l-3-9M9 7a3 3 0 106 0 3 3 0 10-6 0" },
   { id: "wrap", label: "Wrap", icon: "M5 6h14l-5 15h-4zM9 6l3 15M15 6l-3 15" },
   { id: "extras", label: "Extras", icon: "M12 3l2.4 5.2 5.6.6-4.2 3.8 1.2 5.5L12 15.3 7 18.1l1.2-5.5L4 8.8l5.6-.6z" },
-  { id: "list", label: "List", icon: "M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6M9 16h4" },
+  { id: "list", label: "Florist", icon: "M21 3L3 10.5l7 2.5 2.5 7L21 3zM10 13l5-5" },
 ];
 
 function Icon({ d, size = 18 }: { d: string; size?: number }) {
@@ -88,6 +92,8 @@ export default function BouquetStudio() {
   const saved = useSavedBouquets();
   const typingSnapshot = useRef<Bouquet | null>(null);
   const workRef = useRef<HTMLElement>(null);
+  const snapRef = useRef<Snapshot | null>(null);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     try {
@@ -119,6 +125,20 @@ export default function BouquetStudio() {
     }
     setBouquet((b) => ({ ...b, ...patch }));
   };
+
+  const setBrief = (patch: Partial<Brief>) => change((b) => ({ ...b, brief: { ...b.brief, ...patch } }));
+  const typeBrief = (patch: Partial<Brief>) => typed({ brief: { ...bouquet.brief, ...patch } });
+
+  /** The bouquet from the front, always as fresh flowers: that's what the florist makes. */
+  const takePhoto = useCallback(async () => {
+    if (lookPref.get() !== "fresh") {
+      lookPref.set("fresh");
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return snapRef.current?.(CARD_PHOTO.width, CARD_PHOTO.height) ?? null;
+  }, []);
+  const closeSend = useCallback(() => setSending(false), []);
 
   const stems = totalStems(bouquet);
   const counts: Record<string, number> = {};
@@ -307,7 +327,7 @@ export default function BouquetStudio() {
           >
             <TobiPeek say={tobi.say} mood={tobi.mood} className={styles.tobiAbove} />
             <CuttingMat className={styles.mat}>
-              <StudioStage bouquet={bouquet} turning={turning} look={look} />
+              <StudioStage bouquet={bouquet} turning={turning} look={look} snapRef={snapRef} />
               {stems === 0 && <p className={`hand ${styles.empty}`}>an empty mat. tap a bucket below!</p>}
               {dragging && <p className={`hand ${styles.dropHint}`}>drop it here!</p>}
               <TobiPeek say={tobi.say} mood={tobi.mood} live={false} className={styles.tobiInMat} />
@@ -584,55 +604,72 @@ export default function BouquetStudio() {
             )}
           </section>
 
-          <section {...panel("list")} className={`${panel("list").className} ${styles.receipt}`}>
-            <p className={`type ${styles.receiptHead}`}>
-              happiest · workbench
-              <br />
-              {today}
-            </p>
-            <div className={styles.receiptSwitch}>
-              <LookSwitch />
-            </div>
-            <ul className={`type ${styles.lines}`}>
-              {lines.length === 0 && <li>nothing yet</li>}
-              {lines.map((l, i) => (
-                <li key={i}>
-                  <span className={styles.lineText}>
-                    {l.colour && <i style={{ background: hexOf(l.colour) }} />}
-                    {l.text}
-                  </span>
-                  <span className={styles.lineQty}>{l.count ?? ""}</span>
-                </li>
-              ))}
-            </ul>
-            <p className={`type ${styles.total}`}>
-              <span>{look === "pipe" ? "pipe cleaners" : "stems"}</span>
-              <span>{look === "pipe" ? lines.reduce((n, l) => n + (l.count ?? 0), 0) : stems}</span>
-            </p>
-            <p className={`type ${styles.receiptNote}`}>
-              {look === "pipe" ? "30 cm pipe cleaners. buy a few extra." : "send this list to the florist with the picture."}
-            </p>
-            <div className={styles.receiptActions}>
-              <button type="button" className="tag small" onClick={copyList}>
-                Copy list
-              </button>
-              <button type="button" className="tag red" onClick={save}>
-                {isSaved ? "Save changes" : "Save bouquet"}
-              </button>
-              {isSaved && (
-                <button
-                  type="button"
-                  className="tag small kraft"
-                  onClick={() => {
-                    setSavedId(null);
-                    setNote("This is now a new, unsaved copy");
-                  }}
-                >
-                  Save as new
+          <div {...panel("list")} className={`${panel("list").className} ${briefStyles.listPanel}`}>
+            <BriefCard
+              bouquet={bouquet}
+              onChange={setBrief}
+              onTyping={typeBrief}
+              onStartTyping={() => (typingSnapshot.current = bouquet)}
+              onAddCard={() => {
+                change((b) => ({ ...b, card: { message: "" } }));
+                openTab("extras");
+              }}
+              onSend={() => {
+                if (stems === 0) return setNote("Add some flowers first");
+                sound.pop();
+                setSending(true);
+              }}
+            />
+            <section className={styles.receipt} aria-label="The list">
+              <p className={`type ${styles.receiptHead}`}>
+                happiest · workbench
+                <br />
+                {today}
+              </p>
+              <div className={styles.receiptSwitch}>
+                <LookSwitch />
+              </div>
+              <ul className={`type ${styles.lines}`}>
+                {lines.length === 0 && <li>nothing yet</li>}
+                {lines.map((l, i) => (
+                  <li key={i}>
+                    <span className={styles.lineText}>
+                      {l.colour && <i style={{ background: hexOf(l.colour) }} />}
+                      {l.text}
+                    </span>
+                    <span className={styles.lineQty}>{l.count ?? ""}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className={`type ${styles.total}`}>
+                <span>{look === "pipe" ? "pipe cleaners" : "stems"}</span>
+                <span>{look === "pipe" ? lines.reduce((n, l) => n + (l.count ?? 0), 0) : stems}</span>
+              </p>
+              <p className={`type ${styles.receiptNote}`}>
+                {look === "pipe" ? "30 cm pipe cleaners. buy a few extra." : "send this list to the florist with the picture."}
+              </p>
+              <div className={styles.receiptActions}>
+                <button type="button" className="tag small" onClick={copyList}>
+                  Copy list
                 </button>
-              )}
-            </div>
-          </section>
+                <button type="button" className="tag red" onClick={save}>
+                  {isSaved ? "Save changes" : "Save bouquet"}
+                </button>
+                {isSaved && (
+                  <button
+                    type="button"
+                    className="tag small kraft"
+                    onClick={() => {
+                      setSavedId(null);
+                      setNote("This is now a new, unsaved copy");
+                    }}
+                  >
+                    Save as new
+                  </button>
+                )}
+              </div>
+            </section>
+          </div>
         </div>
       </main>
 
@@ -674,6 +711,8 @@ export default function BouquetStudio() {
           </button>
         ))}
       </nav>
+
+      {sending && <SendSheet bouquet={bouquet} takePhoto={takePhoto} onClose={closeSend} onNote={setNote} />}
 
       <StickyNote message={note} />
     </>
