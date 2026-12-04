@@ -47,6 +47,21 @@ export const PetalRing = z.object({
   /** Every nth petal uses `altColour` instead (0 = never). */
   altEvery: z.number().int().min(0).default(0),
   altColour: ColourRef.optional(),
+  /** How these petals look as real flowers (the fresh look). Pipe cleaners ignore it. */
+  fresh: z
+    .object({
+      /** round = spoon-shaped, lance = long and pointed (lilies), heart = broad with a notch. */
+      shape: z.enum(["round", "lance", "heart"]).optional(),
+      /** How much the edges fold toward the centre: 0 = flat, 1 = deep cup. */
+      cup: z.number().min(-1).max(1).optional(),
+      /** Waviness along the edge (peonies). */
+      ruffle: z.number().min(0).max(1).optional(),
+      /** Real petals overlap more than wire loops: widen them by this much. */
+      wide: z.number().min(0.5).max(2.5).optional(),
+      /** A tint at the base of each petal, like a lily's green throat. */
+      throat: ColourRef.optional(),
+    })
+    .optional(),
 });
 
 /** A fuzzy ball or disc at the centre: pom-pom hearts, daisy eyes. */
