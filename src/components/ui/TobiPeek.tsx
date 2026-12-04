@@ -17,14 +17,17 @@ export function TobiPeek({
   mood = "happy",
   side = "right",
   className = "",
+  live = true,
 }: {
   say?: string | null;
   mood?: TobiMood;
   side?: "left" | "right";
   className?: string;
+  /** Announce what Tobi says to screen readers (only one Tobi on a page should). */
+  live?: boolean;
 }) {
   return (
-    <div className={`${styles.peek} ${styles[side]} ${className}`} aria-live="polite">
+    <div className={`${styles.peek} ${styles[side]} ${className}`} aria-live={live ? "polite" : undefined} aria-hidden={live ? undefined : true}>
       {say && (
         <p key={say} className={`hand ${styles.bubble}`}>
           {say}

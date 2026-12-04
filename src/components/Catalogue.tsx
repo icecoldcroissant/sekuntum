@@ -1,13 +1,14 @@
 "use client";
 
 import { PerspectiveCamera, View } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
 import Link from "next/link";
 import { useRef } from "react";
 import { CATALOG } from "@/flowers/catalog";
 import { hexOf, type ColourKey } from "@/flowers/palette";
 import type { FlowerSpec } from "@/flowers/schema";
 import { Flower } from "@/three/Flower";
+import { look as lookPref } from "@/lib/prefs";
+import { QualityCanvas } from "@/three/QualityCanvas";
 import { Stage } from "@/three/Stage";
 import { Spin } from "./Spin";
 import styles from "./Catalogue.module.css";
@@ -25,6 +26,7 @@ function cardLift(f: FlowerSpec) {
 export function Catalogue() {
   const root = useRef<HTMLDivElement>(null!);
   const reduceMotion = useReducedMotion();
+  const look = lookPref.use();
 
   return (
     <div ref={root} className={styles.root}>
@@ -44,6 +46,7 @@ export function Catalogue() {
                   <Spin speed={reduceMotion ? 0 : 0.3 + i * 0.03}>
                     <Flower
                       spec={f}
+                      look={look}
                       main={hexOf(f.defaults.main as ColourKey)}
                       detail={hexOf(f.defaults.detail as ColourKey)}
                       seed={i + 3}
@@ -64,14 +67,9 @@ export function Catalogue() {
           </li>
         ))}
       </ul>
-      <Canvas
-        className={styles.canvas}
-        eventSource={root}
-        dpr={[1, 2]}
-        gl={{ antialias: true, alpha: true }}
-      >
+      <QualityCanvas className={styles.canvas} eventSource={root} frameloop={reduceMotion ? "demand" : "always"}>
         <View.Port />
-      </Canvas>
+      </QualityCanvas>
     </div>
   );
 }

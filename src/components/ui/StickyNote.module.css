@@ -37,6 +37,6 @@
 
 @media (max-width: 960px) {
   .note {
-    bottom: calc(80px + env(safe-area-inset-bottom));
+    bottom: calc(78px + env(safe-area-inset-bottom));
   }
 }
