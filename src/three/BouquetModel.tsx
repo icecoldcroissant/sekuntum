@@ -6,7 +6,7 @@ import { arrange, BIND_Y, type Arrangement, type Vec3 } from "@/bouquet/arrange"
 import type { Bouquet } from "@/bouquet/schema";
 import { getFlower } from "@/flowers/catalog";
 import { hexOf, type ColourKey } from "@/flowers/palette";
-import { Flower } from "./Flower";
+import { Flower, type Look } from "./Flower";
 import { MessageCard } from "./MessageCard";
 import { Tobi3D } from "./Tobi3D";
 import { Greenery, Wrap } from "./Wrap";
@@ -16,9 +16,11 @@ const v = (p: Vec3) => new THREE.Vector3(p.x, p.y, p.z);
 /** A whole bouquet: arranged stems, greenery, wrap, ribbon and extras. */
 export function BouquetModel({
   bouquet,
+  look = "pipe",
   onArranged,
 }: {
   bouquet: Bouquet;
+  look?: Look;
   /** Called with the layout, e.g. to frame a camera around it. */
   onArranged?: (a: Arrangement) => void;
 }) {
@@ -52,6 +54,7 @@ export function BouquetModel({
         <Flower
           key={`${bouquet.seed}-${i}-${p.flower}`}
           spec={spec}
+          look={look}
           main={hexOf(p.main)}
           detail={hexOf(p.detail)}
           curve={curve}
@@ -60,7 +63,7 @@ export function BouquetModel({
           seed={bouquet.seed * 31 + i}
         />
       ))}
-      <Greenery count={bouquet.greenery} rim={rim} />
+      <Greenery count={bouquet.greenery} rim={rim} look={look} />
       <Wrap
         style={bouquet.wrap.style}
         rim={rim}

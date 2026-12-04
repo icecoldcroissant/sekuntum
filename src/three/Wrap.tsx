@@ -6,6 +6,8 @@ import { BIND_Y } from "@/bouquet/arrange";
 import type { WrapId } from "@/bouquet/schema";
 import { NATURE } from "@/flowers/palette";
 import { petalLoop, veinLine } from "./geometry";
+import type { Look } from "./Flower";
+import { freshLeaf, petalMaterial } from "./fresh";
 import { pipeCleaner } from "./pipeCleaner";
 
 /*
@@ -120,7 +122,7 @@ export function Wrap({
 }
 
 /** Leaves fanned out around the rim. */
-export function Greenery({ count, rim }: { count: number; rim: { y: number; radius: number } }) {
+export function Greenery({ count, rim, look = "pipe" }: { count: number; rim: { y: number; radius: number }; look?: Look }) {
   const leaf = petalLoop(1, 0.2, -0.25, 0.035);
   const vein = veinLine(1, -0.25, 0.02);
   return (
@@ -134,8 +136,14 @@ export function Greenery({ count, rim }: { count: number; rim: { y: number; radi
             rotation={[0, -a * DEG + Math.PI / 2, 0]}
           >
             <group rotation={[48 * DEG, 0, 0]}>
-              <mesh geometry={leaf} material={pipeCleaner(NATURE.leaf)} />
-              <mesh geometry={vein} material={pipeCleaner(NATURE.stem)} />
+              {look === "fresh" ? (
+                <mesh geometry={freshLeaf(1, 0.2, -0.25, "#6f9f45", "#b9d48f")} material={petalMaterial()} />
+              ) : (
+                <>
+                  <mesh geometry={leaf} material={pipeCleaner(NATURE.leaf)} />
+                  <mesh geometry={vein} material={pipeCleaner(NATURE.stem)} />
+                </>
+              )}
             </group>
           </group>
         );
