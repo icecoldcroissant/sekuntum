@@ -1,6 +1,6 @@
 .note {
   position: fixed;
-  z-index: 20;
+  z-index: 50;
   left: 50%;
   bottom: 18px;
   max-width: min(92vw, 420px);

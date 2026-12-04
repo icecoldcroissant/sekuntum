@@ -1,0 +1,169 @@
+/* The florist's view of a shared bouquet. */
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  padding-block: 28px 80px;
+}
+
+.stageCol {
+  position: sticky;
+  top: 16px;
+}
+
+.mat {
+  height: clamp(420px, 76svh, 760px);
+  touch-action: none;
+}
+
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--mat-ink);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.order {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.title {
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(40px, 5vw, 64px);
+  letter-spacing: -0.02em;
+  color: var(--tobi);
+}
+
+.sub {
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.flowers {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 16px 18px;
+  display: grid;
+  gap: 8px;
+  background: #fffdfa var(--grain);
+  border-radius: 4px;
+  box-shadow: var(--shadow-paper);
+}
+
+.flowers li {
+  display: grid;
+  grid-template-columns: 34px 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid var(--tobi);
+  color: var(--tobi);
+  font-weight: 800;
+  background: #fff;
+}
+
+.flowerText {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.count {
+  font-size: 20px;
+}
+
+.details {
+  margin: 8px 0 0;
+  display: grid;
+  gap: 10px;
+}
+
+.details > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.details dt {
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  padding-top: 3px;
+}
+
+.details dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.important dd {
+  color: var(--tobi);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.made {
+  font-size: 22px;
+  color: var(--ink-muted);
+}
+
+.made a {
+  color: var(--deep-rose);
+}
+
+.empty {
+  padding-block: 60px;
+}
+
+.emptyCard {
+  max-width: 560px;
+  padding: 34px 26px 26px;
+  font-size: 26px;
+  color: var(--deep-rose);
+}
+
+@media (max-width: 860px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 12px;
+  }
+
+  .stageCol {
+    position: relative;
+    top: 0;
+  }
+
+  .mat {
+    height: 56svh;
+  }
+}
