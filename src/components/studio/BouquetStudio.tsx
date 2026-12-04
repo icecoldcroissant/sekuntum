@@ -9,12 +9,14 @@ import { summarise } from "@/bouquet/summary";
 import { PALETTES, surprise, type PaletteId } from "@/bouquet/surprise";
 import { getFlower } from "@/flowers/catalog";
 import { hexOf, type ColourKey } from "@/flowers/palette";
+import { look as lookPref } from "@/lib/prefs";
 import { sound } from "@/lib/sound";
 import { CuttingMat } from "../ui/CuttingMat";
 import { FlowerSticker } from "../ui/FlowerSticker";
 import { StickyNote } from "../ui/StickyNote";
 import { TobiPeek, type TobiMood } from "../ui/TobiPeek";
 import { useReducedMotion } from "../useReducedMotion";
+import { LookSwitch, QualityPicker } from "../ViewSettings";
 import { Buckets, DRAG_TYPE } from "./Buckets";
 import { SavedBouquets } from "./SavedBouquets";
 import { StudioStage } from "./StudioStage";
@@ -45,13 +47,37 @@ const WRAP_ICONS: Record<WrapId, string> = {
   none: "M16 6 L16 28 M12 18 Q16 12 20 18 Q16 24 12 18",
 };
 
+/** On phones the workbench is split into tabs under the mat. */
+type Tab = "flowers" | "hand" | "wrap" | "extras" | "list";
+const TABS: { id: Tab; label: string; icon: string }[] = [
+  { id: "flowers", label: "Flowers", icon: "M12 4c2 2 2 5 0 7-2-2-2-5 0-7zM12 11c3-1 6 0 7 3-3 1-6 0-7-3zM12 11c-3-1-6 0-7 3 3 1 6 0 7-3zM12 11v9" },
+  { id: "hand", label: "In hand", icon: "M7 21l3-9M12 21V11M17 21l-3-9M9 7a3 3 0 106 0 3 3 0 10-6 0" },
+  { id: "wrap", label: "Wrap", icon: "M5 6h14l-5 15h-4zM9 6l3 15M15 6l-3 15" },
+  { id: "extras", label: "Extras", icon: "M12 3l2.4 5.2 5.6.6-4.2 3.8 1.2 5.5L12 15.3 7 18.1l1.2-5.5L4 8.8l5.6-.6z" },
+  { id: "list", label: "List", icon: "M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6M9 16h4" },
+];
+
+function Icon({ d, size = 18 }: { d: string; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+}
+const UNDO = "M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3";
+const DICE = "M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01";
+const TURN = "M21 12a9 9 0 11-3-6.7M21 4v5h-5";
+const SHUFFLE = "M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5";
+const SAVE = "M12 21s-8-4.5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6.5-8 11-8 11z";
+
 export default function BouquetStudio() {
   const [initial] = useState(loadDraft);
   const [bouquet, setBouquet] = useState<Bouquet>(initial.bouquet);
   const [savedId, setSavedId] = useState<string | null>(initial.savedId);
   const [history, setHistory] = useState<Bouquet[]>([]);
   const [picker, setPicker] = useState<string | null>(null);
-  const [mode, setMode] = useState<"pipe" | "florist">("pipe");
+  const [tab, setTab] = useState<Tab>("flowers");
+  const look = lookPref.use();
   const [palette, setPalette] = useState<PaletteId>("her");
   const [note, setNote] = useState("");
   const [tobi, setTobi] = useState<{ say: string; mood: TobiMood }>({ say: "tap a bucket to add a flower", mood: "happy" });
@@ -61,6 +87,7 @@ export default function BouquetStudio() {
   const turning = turningChoice ?? !reduceMotion;
   const saved = useSavedBouquets();
   const typingSnapshot = useRef<Bouquet | null>(null);
+  const workRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     try {
@@ -113,6 +140,13 @@ export default function BouquetStudio() {
     react(pick([`ooh, a ${spec.name.toLowerCase()}!`, "pretty!", "more please!", `one more ${spec.name.toLowerCase()}`]), "wow");
   };
 
+  const addFlowerAt = (i: number) => {
+    const s = bouquet.stems[i];
+    if (stems >= MAX_STEMS) return setNote(`${MAX_STEMS} stems is as many as a bouquet can hold`);
+    setStem(i, { count: Math.min(24, s.count + 1) });
+    sound.pop();
+  };
+
   const undo = () => {
     const prev = history.at(-1);
     if (!prev) return setNote("Nothing to undo");
@@ -159,15 +193,34 @@ export default function BouquetStudio() {
     react(pick(["how about this?", "ta-da!", "ooh, a new idea", "she's never had this one"]), "wow");
   };
 
+  const rearrange = () => {
+    change((b) => ({ ...b, seed: 1 + Math.floor(Math.random() * 1_000_000) }));
+    sound.rustle();
+  };
+
+  const listMode = look === "fresh" ? "florist" : "pipe";
   const copyList = () => {
-    const text = listText(bouquet, mode);
+    const text = listText(bouquet, listMode);
     navigator.clipboard?.writeText(text).then(
       () => setNote("List copied"),
       () => setNote("Copying is blocked here. Select the list and copy it."),
     );
   };
 
-  const lines = mode === "pipe" ? pipeCleanerLines(bouquet) : floristLines(bouquet);
+  /** On phones, show the chosen tab just under the mat. */
+  const openTab = (t: Tab) => {
+    setTab(t);
+    setPicker(null);
+    requestAnimationFrame(() => {
+      const panel = document.getElementById(`panel-${t}`);
+      if (!panel || !window.matchMedia("(max-width: 960px)").matches) return;
+      const top = workRef.current?.getBoundingClientRect().top ?? 0;
+      // only scroll once the mat is pinned; at the top of the page everything is already in view
+      if (top < 0) panel.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+    });
+  };
+
+  const lines = look === "pipe" ? pipeCleanerLines(bouquet) : floristLines(bouquet);
   const wrapColours = (
     [
       ["paper", "Paper", "roll"],
@@ -177,6 +230,12 @@ export default function BouquetStudio() {
   ).filter(([k]) => (k === "ribbon" ? true : k === "inner" ? bouquet.wrap.style === "cone" : bouquet.wrap.style !== "none"));
 
   const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const panel = (t: Tab) => ({
+    id: `panel-${t}`,
+    role: "tabpanel" as const,
+    "aria-labelledby": `tab-${t}`,
+    className: `${styles.panel} ${tab === t ? styles.active : ""}`,
+  });
 
   return (
     <>
@@ -186,7 +245,7 @@ export default function BouquetStudio() {
           <p className={`hand ${styles.titleNote}`}>pick, twist, wrap, give</p>
         </div>
         <div className={styles.topActions}>
-          <button type="button" className="tag red" onClick={surpriseMe}>
+          <button type="button" className={`tag red ${styles.wideOnly}`} onClick={surpriseMe}>
             Surprise me
           </button>
           <label className={styles.paletteSelect}>
@@ -199,7 +258,7 @@ export default function BouquetStudio() {
               ))}
             </select>
           </label>
-          <button type="button" className="tag" onClick={undo}>
+          <button type="button" className={`tag ${styles.wideOnly}`} onClick={undo}>
             Undo
           </button>
         </div>
@@ -226,7 +285,7 @@ export default function BouquetStudio() {
         ))}
       </nav>
 
-      <main className={`wrap ${styles.work}`}>
+      <main ref={workRef} className={`wrap ${styles.work}`}>
         <div className={styles.left}>
           <div
             className={`${styles.stageCard} ${dragging ? styles.dropping : ""}`}
@@ -246,40 +305,50 @@ export default function BouquetStudio() {
               }
             }}
           >
-            <TobiPeek say={tobi.say} mood={tobi.mood} />
+            <TobiPeek say={tobi.say} mood={tobi.mood} className={styles.tobiAbove} />
             <CuttingMat className={styles.mat}>
-              <StudioStage bouquet={bouquet} turning={turning} />
+              <StudioStage bouquet={bouquet} turning={turning} look={look} />
               {stems === 0 && <p className={`hand ${styles.empty}`}>an empty mat. tap a bucket below!</p>}
               {dragging && <p className={`hand ${styles.dropHint}`}>drop it here!</p>}
-            </CuttingMat>
-            <div className={styles.stageBar}>
-              <button type="button" className="tag small" aria-pressed={turning} onClick={() => setTurning(!turning)}>
-                Turning
-              </button>
-              <button
-                type="button"
-                className="tag small kraft"
-                onClick={() => {
-                  change((b) => ({ ...b, seed: 1 + Math.floor(Math.random() * 1_000_000) }));
-                  sound.rustle();
-                }}
-              >
-                Rearrange
-              </button>
+              <TobiPeek say={tobi.say} mood={tobi.mood} live={false} className={styles.tobiInMat} />
+              <LookSwitch iconOnly className={`${styles.matLook} ${styles.phoneOnly}`} />
+              <QualityPicker compact className={`${styles.matQuality} ${styles.phoneOnly}`} />
               <span className={`type ${styles.stemCount}`}>
                 {stems} {stems === 1 ? "stem" : "stems"}
               </span>
+            </CuttingMat>
+            <div className={styles.stageBar} role="toolbar" aria-label="Workbench tools">
+              <LookSwitch className={styles.wideOnly} />
+              <QualityPicker compact className={styles.wideOnly} />
+              <button type="button" className={`tag small ${styles.tool} ${styles.phoneOnly}`} onClick={undo} aria-label="Undo">
+                <Icon d={UNDO} />
+              </button>
+              <button type="button" className={`tag small red ${styles.tool} ${styles.phoneOnly}`} onClick={surpriseMe} aria-label="Surprise me">
+                <Icon d={DICE} />
+              </button>
+              <button type="button" className={`tag small ${styles.tool}`} aria-pressed={turning} onClick={() => setTurning(!turning)} aria-label="Turning">
+                <Icon d={TURN} />
+                <span className={styles.toolLabel}>Turning</span>
+              </button>
+              <button type="button" className={`tag small kraft ${styles.tool}`} onClick={rearrange} aria-label="Rearrange">
+                <Icon d={SHUFFLE} />
+                <span className={styles.toolLabel}>Rearrange</span>
+              </button>
+              <button type="button" className={`tag small red ${styles.tool} ${styles.phoneOnly} ${styles.saveTool}`} onClick={save}>
+                <Icon d={SAVE} />
+                {isSaved ? "Saved" : "Save"}
+              </button>
             </div>
           </div>
-          <Buckets counts={counts} onAdd={addFlower} />
+          <div {...panel("flowers")}>
+            <Buckets counts={counts} onAdd={addFlower} />
+          </div>
         </div>
 
         <div className={styles.right}>
-          <section className={`paper lined ${styles.card} tilt-r`} aria-labelledby="hand-title">
+          <section {...panel("hand")} className={`${panel("hand").className} paper lined ${styles.card} tilt-r`}>
             <span className="tape" />
-            <h2 id="hand-title" className="torn blush">
-              in your hand
-            </h2>
+            <h2 className="torn blush">in your hand</h2>
             <label className="sr-only" htmlFor="bouquet-name">
               Bouquet name
             </label>
@@ -378,11 +447,9 @@ export default function BouquetStudio() {
             </ul>
           </section>
 
-          <section className={`paper kraft ${styles.card} tilt-l`} aria-labelledby="wrap-title">
+          <section {...panel("wrap")} className={`${panel("wrap").className} paper kraft ${styles.card} tilt-l`}>
             <span className="tape tr butter" />
-            <h2 id="wrap-title" className="torn">
-              shape and wrap
-            </h2>
+            <h2 className="torn">shape and wrap</h2>
             <div className={styles.options} role="group" aria-label="Shape">
               {SHAPES.map((s) => (
                 <button
@@ -455,11 +522,9 @@ export default function BouquetStudio() {
             )}
           </section>
 
-          <section className={`paper blush ${styles.card} tilt-r`} aria-labelledby="extras-title">
+          <section {...panel("extras")} className={`${panel("extras").className} paper blush ${styles.card} tilt-r`}>
             <span className="tape tl mint" />
-            <h2 id="extras-title" className="torn">
-              little extras
-            </h2>
+            <h2 className="torn">little extras</h2>
             <label className={styles.slider}>
               <span>
                 leaves around the edge <b className="type">{bouquet.greenery}</b>
@@ -519,19 +584,14 @@ export default function BouquetStudio() {
             )}
           </section>
 
-          <section className={styles.receipt} aria-labelledby="receipt-title">
-            <p className={`type ${styles.receiptHead}`} id="receipt-title">
+          <section {...panel("list")} className={`${panel("list").className} ${styles.receipt}`}>
+            <p className={`type ${styles.receiptHead}`}>
               happiest · workbench
               <br />
               {today}
             </p>
-            <div className={styles.options} role="group" aria-label="List type">
-              <button type="button" className="tag small" aria-pressed={mode === "pipe"} onClick={() => setMode("pipe")}>
-                Pipe cleaners
-              </button>
-              <button type="button" className="tag small" aria-pressed={mode === "florist"} onClick={() => setMode("florist")}>
-                Real flowers
-              </button>
+            <div className={styles.receiptSwitch}>
+              <LookSwitch />
             </div>
             <ul className={`type ${styles.lines}`}>
               {lines.length === 0 && <li>nothing yet</li>}
@@ -546,11 +606,11 @@ export default function BouquetStudio() {
               ))}
             </ul>
             <p className={`type ${styles.total}`}>
-              <span>{mode === "pipe" ? "pipe cleaners" : "stems"}</span>
-              <span>{mode === "pipe" ? lines.reduce((n, l) => n + (l.count ?? 0), 0) : stems}</span>
+              <span>{look === "pipe" ? "pipe cleaners" : "stems"}</span>
+              <span>{look === "pipe" ? lines.reduce((n, l) => n + (l.count ?? 0), 0) : stems}</span>
             </p>
             <p className={`type ${styles.receiptNote}`}>
-              {mode === "pipe" ? "30 cm pipe cleaners. buy a few extra." : "send this list to a florist."}
+              {look === "pipe" ? "30 cm pipe cleaners. buy a few extra." : "send this list to the florist with the picture."}
             </p>
             <div className={styles.receiptActions}>
               <button type="button" className="tag small" onClick={copyList}>
@@ -597,26 +657,25 @@ export default function BouquetStudio() {
         }}
       />
 
-      <div className={styles.mobileBar}>
-        <button type="button" className="tag red small" onClick={surpriseMe}>
-          Surprise
-        </button>
-        <button type="button" className="tag small" onClick={undo}>
-          Undo
-        </button>
-        <button type="button" className="tag small kraft" onClick={save}>
-          {isSaved ? "Save changes" : "Save"}
-        </button>
-      </div>
+      <nav className={styles.tabBar} role="tablist" aria-label="Workbench sections">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            id={`tab-${t.id}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            onClick={() => openTab(t.id)}
+          >
+            <Icon d={t.icon} size={20} />
+            <span>{t.label}</span>
+            {t.id === "hand" && stems > 0 && <b className={styles.tabBadge}>{stems}</b>}
+          </button>
+        ))}
+      </nav>
 
       <StickyNote message={note} />
     </>
   );
-
-  function addFlowerAt(i: number) {
-    const s = bouquet.stems[i];
-    if (stems >= MAX_STEMS) return setNote(`${MAX_STEMS} stems is as many as a bouquet can hold`);
-    setStem(i, { count: Math.min(24, s.count + 1) });
-    sound.pop();
-  }
 }

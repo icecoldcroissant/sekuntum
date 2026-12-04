@@ -1,18 +1,20 @@
 "use client";
 
 import { OrbitControls } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CATALOG, getFlower } from "@/flowers/catalog";
 import { FLOWER_COLOURS, hexOf, type ColourKey } from "@/flowers/palette";
+import { look as lookPref } from "@/lib/prefs";
 import { sound } from "@/lib/sound";
 import { Flower } from "@/three/Flower";
+import { QualityCanvas } from "@/three/QualityCanvas";
 import { Stage } from "@/three/Stage";
 import { PaletteStrip } from "./studio/Swatches";
 import { CuttingMat } from "./ui/CuttingMat";
 import { FlowerSticker } from "./ui/FlowerSticker";
 import { TobiPeek, type TobiMood } from "./ui/TobiPeek";
+import { LookSwitch, QualityPicker } from "./ViewSettings";
 import styles from "./FlowerStudio.module.css";
 import { useReducedMotion } from "./useReducedMotion";
 
@@ -20,6 +22,7 @@ const HER_FAVOURITES = new Set(["lily", "peony", "stock"]);
 
 export function FlowerStudio({ id }: { id: string }) {
   const spec = getFlower(id)!;
+  const look = lookPref.use();
   const [main, setMain] = useState<ColourKey>(spec.defaults.main as ColourKey);
   const [detail, setDetail] = useState<ColourKey>(spec.defaults.detail as ColourKey);
   const [exploded, setExploded] = useState(false);
@@ -55,10 +58,11 @@ export function FlowerStudio({ id }: { id: string }) {
         <div className={styles.stageCard}>
           <TobiPeek say={tobi.say} mood={tobi.mood} side="left" />
           <CuttingMat className={styles.mat}>
-            <Canvas camera={{ position: [0, 1.7, 5.4], fov: 34 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
+            <QualityCanvas camera={{ position: [0, 1.7, 5.4], fov: 34 }} frameloop={turning ? "always" : "demand"}>
               <Stage floor={-3.02} />
               <Flower
                 spec={spec}
+                look={look}
                 main={hexOf(main)}
                 detail={hexOf(detail)}
                 exploded={exploded ? 1 : 0}
@@ -74,7 +78,7 @@ export function FlowerStudio({ id }: { id: string }) {
                 autoRotateSpeed={1.2}
                 maxPolarAngle={Math.PI * 0.62}
               />
-            </Canvas>
+            </QualityCanvas>
             <p className={`type ${styles.hint}`}>drag to turn · pinch to zoom</p>
           </CuttingMat>
         </div>
@@ -127,6 +131,10 @@ export function FlowerStudio({ id }: { id: string }) {
           <span className="tape tl butter" />
           <h2 className="torn">play with it</h2>
           <div className={styles.row}>
+            <LookSwitch />
+            <QualityPicker />
+          </div>
+          <div className={styles.row}>
             <button
               type="button"
               className="tag small"
@@ -171,24 +179,41 @@ export function FlowerStudio({ id }: { id: string }) {
 
         <section className={styles.receipt} aria-labelledby="make-title">
           <p className={`type ${styles.receiptHead}`} id="make-title">
-            to make one {spec.name.toLowerCase()}
+            {look === "fresh" ? "ask the florist for" : `to make one ${spec.name.toLowerCase()}`}
           </p>
-          <ul className={`type ${styles.materials}`}>
-            {materials.map((m) => (
-              <li key={m.key}>
+          {look === "fresh" ? (
+            <ul className={`type ${styles.materials}`}>
+              <li>
                 <span>
-                  <i style={{ background: hexOf(m.key) }} />
-                  {FLOWER_COLOURS[m.key].name.toLowerCase()} pipe cleaner{m.n === 1 ? "" : "s"}
+                  <i style={{ background: hexOf(main) }} />
+                  {FLOWER_COLOURS[main].name.toLowerCase()} {spec.name.toLowerCase()}
+                  {detail !== main ? ` with ${FLOWER_COLOURS[detail].name.toLowerCase()} ${spec.detailLabel.toLowerCase()}` : ""}
                 </span>
-                <span>{m.n}</span>
+                <span>1 stem</span>
               </li>
-            ))}
-          </ul>
-          <p className={`type ${styles.total}`}>
-            <span>total</span>
-            <span>{totalCleaners}</span>
+            </ul>
+          ) : (
+            <ul className={`type ${styles.materials}`}>
+              {materials.map((m) => (
+                <li key={m.key}>
+                  <span>
+                    <i style={{ background: hexOf(m.key) }} />
+                    {FLOWER_COLOURS[m.key].name.toLowerCase()} pipe cleaner{m.n === 1 ? "" : "s"}
+                  </span>
+                  <span>{m.n}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {look === "pipe" && (
+            <p className={`type ${styles.total}`}>
+              <span>total</span>
+              <span>{totalCleaners}</span>
+            </p>
+          )}
+          <p className={`type ${styles.note}`}>
+            {look === "fresh" ? "colours vary a little by season and florist." : "rough count of 30 cm pipe cleaners. buy a few extra."}
           </p>
-          <p className={`type ${styles.note}`}>rough count of 30 cm pipe cleaners. buy a few extra.</p>
         </section>
 
         <details className={`paper grid ${styles.spec}`}>

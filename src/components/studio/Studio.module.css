@@ -168,15 +168,28 @@
 }
 
 .stemCount {
-  margin-left: auto;
-  padding: 2px 10px;
-  border: 2px solid var(--rose);
+  position: absolute;
+  left: 38px;
+  bottom: 16px;
+  padding: 1px 9px;
+  border: 2px solid var(--mat-ink);
   border-radius: 4px;
-  color: var(--rose);
-  font-size: 15px;
+  color: var(--mat-ink);
+  font-size: 14px;
   text-transform: uppercase;
   rotate: -4deg;
-  mix-blend-mode: multiply;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.tool {
+  gap: 6px;
+}
+
+.phoneOnly,
+.tobiInMat,
+.tabBar {
+  display: none !important;
 }
 
 /* ---------- buckets ---------- */
@@ -639,7 +652,8 @@
   border-bottom: 1px dashed var(--ink-muted);
 }
 
-.receipt .options {
+.receiptSwitch {
+  display: flex;
   justify-content: center;
 }
 
@@ -862,47 +876,228 @@
 
 /* ---------- phones ---------- */
 
-.mobileBar {
-  display: none;
-}
-
 @media (max-width: 960px) {
-  .work {
-    grid-template-columns: minmax(0, 1fr);
+  .top {
+    padding-top: 14px;
+    gap: 10px;
   }
 
+  .title {
+    font-size: 40px;
+  }
+
+  .titleNote {
+    display: none;
+  }
+
+  .wideOnly {
+    display: none !important;
+  }
+
+  .ideas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-top: 10px;
+    padding: 6px 2px 10px;
+    scrollbar-width: none;
+  }
+
+  .ideas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ideas > * {
+    flex: none;
+  }
+
+  /* one column: the mat pins to the top, the chosen tab shows underneath */
+  .work {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+    margin-top: 0;
+    padding-bottom: 96px;
+  }
+
+  .left,
   .right {
-    padding-top: 0;
+    display: contents;
   }
 
   .stageCard {
-    margin-top: 104px;
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    margin: 0 calc(-1 * max(4vw, 14px));
+    padding: 8px max(4vw, 14px) 10px;
+    background: var(--desk) var(--grain);
+    box-shadow: 0 14px 18px -16px rgba(60, 30, 20, 0.45);
   }
 
   .mat {
-    height: clamp(340px, 56vh, 480px);
+    height: clamp(250px, 40svh, 460px);
+  }
+
+  .tobiAbove {
+    display: none !important;
+  }
+
+  .tobiInMat {
+    display: flex !important;
+  }
+
+  .stageCard .tobiInMat {
+    top: auto;
+    bottom: -4px;
+    right: 14px;
+    margin: 0;
+  }
+
+  .tobiInMat svg {
+    width: 70px;
+    height: 48px;
+  }
+
+  .tobiInMat p {
+    margin-bottom: 28px;
+    padding: 4px 10px 5px;
+    font-size: 16px;
+    max-width: min(160px, 42vw);
+  }
+
+  .matLook,
+  .matQuality {
+    position: absolute !important;
+    top: 32px;
+    z-index: 3;
+  }
+
+  .matLook {
+    left: 34px;
+  }
+
+  .matQuality {
+    right: 10px;
+  }
+
+  .matQuality :global(.tag) {
+    min-height: 40px;
+    background: #fffdfa var(--grain);
+  }
+
+  .matQuality > div {
+    left: auto;
+    right: 0;
+  }
+
+  .stemCount {
+    bottom: 12px;
+    font-size: 12px;
+  }
+
+  .stageBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 10px calc(-1 * max(4vw, 14px)) 0;
+    padding: 2px max(4vw, 14px) 4px;
+    scrollbar-width: none;
+  }
+
+  .stageBar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stageBar > * {
+    flex: none;
+  }
+
+  .phoneOnly {
+    display: inline-flex !important;
+  }
+
+  .tool {
+    padding: 0 12px;
+  }
+
+  .tool::before {
+    display: none;
+  }
+
+  .toolLabel {
+    display: none;
+  }
+
+  .saveTool {
+    margin-left: auto;
+    padding: 0 14px;
+  }
+
+  .panel:not(.active) {
+    display: none;
+  }
+
+  .panel {
+    scroll-margin-top: calc(clamp(250px, 40svh, 460px) + 80px);
+  }
+
+  .card,
+  .receipt,
+  .shelf {
+    rotate: 0deg;
   }
 
   .cork {
-    padding-bottom: 120px;
+    padding-bottom: 110px;
   }
 
-  .mobileBar {
+  .tabBar {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr);
     position: fixed;
     z-index: 15;
     left: 0;
     right: 0;
     bottom: 0;
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     background: var(--kraft) var(--fibres);
     box-shadow: 0 -12px 24px -16px rgba(60, 30, 20, 0.7);
   }
 
-  .topActions > :global(.tag.red) {
-    display: none;
+  .tabBar button {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 6px 2px 4px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--kraft-ink);
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .tabBar button[aria-selected="true"] {
+    background: #fffdfa var(--grain);
+    color: var(--rose);
+    box-shadow: 0 4px 10px -6px rgba(60, 30, 20, 0.6);
+  }
+
+  .tabBadge {
+    position: absolute;
+    top: 2px;
+    right: calc(50% - 26px);
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: var(--tobi);
+    color: #fff;
+    font-size: 11px;
+    line-height: 20px;
   }
 }
 
