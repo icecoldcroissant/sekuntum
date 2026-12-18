@@ -2,7 +2,7 @@ import { getFlower } from "@/flowers/catalog";
 import type { ColourKey } from "@/flowers/palette";
 import type { FlowerSpec } from "@/flowers/schema";
 import { seeded } from "@/three/geometry";
-import type { Bouquet, ShapeId } from "./schema";
+import { isContainer, type Bouquet, type ShapeId, type WrapId } from "./schema";
 
 /*
  * The arranger: turns a bouquet's list of stems into positions in space.
@@ -14,7 +14,8 @@ import type { Bouquet, ShapeId } from "./schema";
  * 3. A few rounds of relaxation push apart any heads that overlap, using
  *    each flower's real head size.
  * 4. The shape (tall, loose, front-facing) stretches, jitters or tilts the
- *    dome, and every stem is routed through one tying point.
+ *    dome, and every stem is routed through one tying point. In a box or a
+ *    basket the stems stop short inside it instead.
  *
  * Pure and deterministic: the same bouquet always gives the same layout,
  * and `seed` picks a different layout of the same flowers.
@@ -45,6 +46,10 @@ export type Arrangement = {
 
 export const BIND_Y = -2.9;
 export const BASE_Y = -4.1;
+/** How deep a flower box or basket is, below the rim. */
+export const CONTAINER_DEPTH: Partial<Record<WrapId, number>> = { box: 1.5, basket: 1.25 };
+/** How far a basket's handle rises above the tallest flower. */
+export const HANDLE_RISE = 0.45;
 const DEG = Math.PI / 180;
 
 const SHAPE: Record<ShapeId, { cap: number; sx: number; sy: number; cy: number; tilt: number; jitter: number }> = {
@@ -55,19 +60,39 @@ const SHAPE: Record<ShapeId, { cap: number; sx: number; sy: number; cy: number; 
 };
 
 /** How much room a flower's head takes, from its spec. */
-export function headRadius(spec: FlowerSpec): number {
-  if (spec.florets) return 0.3;
+function partsRadius(parts: readonly FlowerSpec["head"][number][]): number {
   let r = 0.15;
-  for (const p of spec.head) {
+  for (const p of parts) {
     if (p.kind === "petals") r = Math.max(r, p.length * Math.sin(Math.min(p.tilt, 90) * DEG) + p.wire);
     else if (p.kind === "cluster") r = Math.max(r, p.length * p.spread + p.budRadius);
     else if (p.kind === "bud" || p.kind === "coil") r = Math.max(r, p.radius);
     else if (p.kind === "stamens") r = Math.max(r, p.spread);
+    else if (p.kind === "posy") r = Math.max(r, p.radius + p.floret.length * 0.6);
   }
-  return r * spec.headScale;
+  return r;
 }
 
-const isFiller = (s: FlowerSpec) => s.head.some((p) => p.kind === "cluster") || headRadius(s) < 0.42;
+/** Spikes stand in the middle, foliage fans out round the edge, flowers go everywhere else. */
+export function roleOf(spec: FlowerSpec): "spike" | "foliage" | "flower" {
+  if (spec.role === "foliage") return "foliage";
+  if (spec.role === "spike" || (spec.florets && spec.florets.stalk === 0)) return "spike";
+  return "flower";
+}
+
+/** How much room a flower's head takes, from its spec. */
+export function headRadius(spec: FlowerSpec): number {
+  const role = roleOf(spec);
+  if (role !== "flower") return 0.3;
+  const head = partsRadius(spec.head) * spec.headScale;
+  const f = spec.florets;
+  if (!f) return head;
+  // a spray: little flowers out on side stalks, round the main one
+  const reach = f.stalk * Math.sin(f.angle * DEG) + partsRadius(f.parts) * f.size[0];
+  return Math.max(head, reach * 0.85);
+}
+
+const isFiller = (s: FlowerSpec) =>
+  s.head.some((p) => p.kind === "cluster") || (roleOf(s) === "flower" && headRadius(s) < 0.42);
 
 type Stem = { flower: string; main: ColourKey; detail: ColourKey; spec: FlowerSpec };
 
@@ -77,15 +102,18 @@ function interleave(b: Bouquet): Stem[] {
     .filter((x): x is { g: (typeof b.stems)[number]; spec: FlowerSpec } => !!x.spec);
   const spikes: Stem[] = [];
   const others: Stem[] = [];
+  const foliage: Stem[] = [];
   const longest = Math.max(0, ...groups.map((x) => x.g.count));
   for (let i = 0; i < longest; i++) {
     for (const { g, spec } of groups) {
       if (i >= g.count) continue;
       const stem = { flower: g.flower, main: g.main as ColourKey, detail: g.detail as ColourKey, spec };
-      (spec.florets ? spikes : others).push(stem);
+      const role = roleOf(spec);
+      (role === "spike" ? spikes : role === "foliage" ? foliage : others).push(stem);
     }
   }
-  return [...spikes, ...others];
+  // the spiral fills from the middle out, so foliage put last ends up round the edge
+  return [...spikes, ...others, ...foliage];
 }
 
 const len = (v: Vec3) => Math.hypot(v.x, v.y, v.z);
@@ -172,9 +200,11 @@ export function arrange(b: Bouquet): Arrangement {
     if (shape.tilt) head.y -= head.z * 0.35; // back row stands taller
     const facing = norm({ x: d.x * shape.sx, y: d.y * shape.sy, z: d.z * shape.sx });
 
-    const top = s.spec.florets
-      ? { x: head.x + facing.x * 1.1, y: head.y + facing.y * 1.1, z: head.z + facing.z * 1.1 }
-      : head;
+    // a spike's flowers run down its stem, so its tip stands well above the dome;
+    // greenery reaches a little past the flowers, not far out like a stick
+    const role = roleOf(s.spec);
+    const out = role === "spike" ? 1.1 : role === "foliage" ? 0.45 : 0;
+    const top = { x: head.x + facing.x * out, y: head.y + facing.y * out, z: head.z + facing.z * out };
     const base = { x: (rand() - 0.5) * 0.14, y: BASE_Y, z: (rand() - 0.5) * 0.14 };
     const bind = { x: base.x * 0.5, y: BIND_Y, z: base.z * 0.5 };
     const mid = { x: top.x * 0.3, y: BIND_Y + (top.y - BIND_Y) * 0.45, z: top.z * 0.3 };
@@ -192,17 +222,48 @@ export function arrange(b: Bouquet): Arrangement {
 
   const heads = placements.map((p) => p.head);
   const radial = heads.map((h) => Math.hypot(h.x, h.z));
-  const rimY = Math.max(-2.3, Math.min(-0.4, Math.min(...heads.map((h) => h.y)) - 0.3));
-  const rimRadius = Math.max(0.7, Math.max(...radial) * 0.8);
-  const maxR = Math.max(...radii);
+  // the wrap fits the flowers; sprigs of greenery are meant to spill out past it
+  const flowers = stems.map((st, i) => (roleOf(st.spec) === "foliage" ? -1 : i)).filter((i) => i >= 0);
+  const fit = flowers.length ? flowers : heads.map((_, i) => i);
+  const rimY = Math.max(-2.3, Math.min(-0.4, Math.min(...fit.map((i) => heads[i].y)) - 0.3));
+  const rimRadius = Math.max(0.7, Math.max(...fit.map((i) => radial[i])) * 0.8);
+  const maxR = Math.max(...fit.map((i) => radii[i]));
+  let top = Math.max(...heads.map((h, i) => h.y + (fit.includes(i) ? radii[i] : 0)));
+  let bottom = BASE_Y - 0.2;
+
+  // greenery reaches past the wrap, so its stem must stay inside until the rim, then lean out
+  const isFoliage = stems.map((st) => roleOf(st.spec) === "foliage");
+  placements.forEach((p, i) => {
+    if (!isFoliage[i]) return;
+    const t = p.stem.at(-1)!;
+    p.stem = [p.stem[0], p.stem[1], { x: t.x * 0.4, y: rimY - 0.1, z: t.z * 0.4 }, t];
+  });
+
+  const depth = CONTAINER_DEPTH[b.wrap.style];
+  if (isContainer(b.wrap.style) && depth) {
+    // in a box or basket each stem drops straight down and stops inside it
+    const floor = rimY - depth + 0.2;
+    placements.forEach((p, i) => {
+      const t = p.stem.at(-1)!;
+      const lean = isFoliage[i] ? 0.4 : 0.8;
+      p.stem = [
+        { x: t.x * 0.3, y: floor, z: t.z * 0.3 },
+        { x: t.x * lean, y: rimY - 0.15, z: t.z * lean },
+        t,
+      ];
+    });
+    bottom = rimY - depth - 0.15;
+    if (b.wrap.style === "basket") top += HANDLE_RISE + 0.1;
+  }
 
   return {
     placements,
     rim: { y: rimY, radius: rimRadius },
     bounds: {
-      top: Math.max(...heads.map((h) => h.y)) + maxR,
-      bottom: BASE_Y - 0.2,
-      halfWidth: Math.max(rimRadius * 1.25, Math.max(...radial) + maxR),
+      top,
+      bottom,
+      // frame the flowers; sprigs spilling past the edge may be cropped a little
+      halfWidth: Math.max(rimRadius * 1.25, Math.max(...fit.map((i) => radial[i])) + maxR, Math.max(...radial) * 0.9),
     },
   };
 }

@@ -10,7 +10,7 @@ import * as THREE from "three";
  * so one shared material draws every petal in the scene.
  */
 
-export type PetalShape = "round" | "lance" | "heart";
+export type PetalShape = "round" | "lance" | "heart" | "strap" | "fan";
 
 export type FreshHints = {
   shape: PetalShape;
@@ -20,9 +20,13 @@ export type FreshHints = {
   ruffle: number;
   /** Width multiplier against the pipe-cleaner petal. */
   wide: number;
+  /** How far the top corners roll back outward (rose petals). */
+  roll: number;
+  /** Little teeth along the tip (carnations, gerberas). */
+  fringe: number;
 };
 
-export const DEFAULT_HINTS: FreshHints = { shape: "round", cup: 0.2, ruffle: 0, wide: 1.15 };
+export const DEFAULT_HINTS: FreshHints = { shape: "round", cup: 0.2, ruffle: 0, wide: 1.15, roll: 0, fringe: 0 };
 
 const cache = new Map<string, THREE.BufferGeometry>();
 function cached(key: string, make: () => THREE.BufferGeometry) {
@@ -50,6 +54,12 @@ function profile(shape: PetalShape, u: number): number {
       const body = Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.7))));
       return body * (1 - 0.06 * smoothstep(0.88, 1, u));
     }
+    case "strap":
+      // parallel sides and a rounded tip (gerbera, daisy rays)
+      return Math.sqrt(smoothstep(0, 0.16, u)) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, u - 0.8) / 0.2, 2)));
+    case "fan":
+      // a narrow claw opening into a broad, square-ended tip (carnations)
+      return 0.12 + 0.88 * Math.pow(smoothstep(0, 0.95, u), 0.75);
     default:
       // rounded tip: a soft spoon shape
       return Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.72)))) * (0.35 + 0.65 * smoothstep(0, 0.4, u));
@@ -62,6 +72,8 @@ type PetalColours = {
   stripe?: string | null;
   /** A tint at the base of the petal. */
   throat?: string | null;
+  /** A coloured rim (picotee lisianthus). */
+  edge?: string | null;
 };
 
 /**
@@ -75,11 +87,13 @@ export function freshPetal(
   curl: number,
   hints: FreshHints,
   colours: PetalColours,
+  /** Fewer triangles for tiny petals (hydrangea florets). */
+  coarse = false,
 ): THREE.BufferGeometry {
-  const key = `fp:${r(length)}:${r(width)}:${r(curl)}:${hints.shape}:${r(hints.cup)}:${r(hints.ruffle)}:${r(hints.wide)}:${colours.main}:${colours.stripe ?? ""}:${colours.throat ?? ""}`;
+  const key = `fp:${r(length)}:${r(width)}:${r(curl)}:${hints.shape}:${r(hints.cup)}:${r(hints.ruffle)}:${r(hints.wide)}:${r(hints.roll)}:${r(hints.fringe)}:${colours.main}:${colours.stripe ?? ""}:${colours.throat ?? ""}:${colours.edge ?? ""}:${coarse ? 1 : 0}`;
   return cached(key, () => {
-    const nu = 20;
-    const nv = 14;
+    const nu = coarse ? 6 : hints.fringe > 0 ? 22 : 20;
+    const nv = coarse ? 4 : hints.fringe > 0 ? 24 : 14;
     const w = width * hints.wide;
     const positions: number[] = [];
     const colors: number[] = [];
@@ -87,6 +101,7 @@ export function freshPetal(
     const main = new THREE.Color(colours.main);
     const stripe = colours.stripe ? new THREE.Color(colours.stripe) : null;
     const throat = colours.throat ? new THREE.Color(colours.throat) : null;
+    const edge = colours.edge ? new THREE.Color(colours.edge) : null;
     const white = new THREE.Color("#ffffff");
     // the base of a petal is a deeper, richer version of its colour, not a greyer one
     const deep = main.clone().offsetHSL(0, 0.12, -0.16);
@@ -98,10 +113,14 @@ export function freshPetal(
       for (let j = 0; j <= nv; j++) {
         const v = (j / nv) * 2 - 1;
         const x = v * half;
-        const y = length * u;
+        let y = length * u;
+        // fringe: the tip is cut into small teeth
+        if (hints.fringe > 0) y -= length * hints.fringe * Math.pow(Math.abs(Math.sin(v * 7.5)), 1.5) * smoothstep(0.82, 1, u);
         let z = curl * u * u;
         // cup: the edges fold in toward the flower's centre (-z)
         z -= hints.cup * half * v * v;
+        // roll: toward the tip the edges turn back outward, the way a rose petal's corners do
+        if (hints.roll > 0) z += hints.roll * half * Math.pow(Math.abs(v), 2.5) * smoothstep(0.5, 1, u) * 0.95;
         // a soft groove down the midrib
         z -= 0.012 * (1 - v * v) * smoothstep(0, 0.3, u);
         // ruffle: waves that grow toward the edge and the tip
@@ -119,6 +138,7 @@ export function freshPetal(
           const s = Math.exp(-Math.pow(v / 0.3, 2)) * smoothstep(0.06, 0.25, u) * (1 - smoothstep(0.62, 0.95, u));
           c.lerp(stripe, 0.92 * s);
         }
+        if (edge) c.lerp(edge, 0.9 * smoothstep(0.55, 0.95, Math.max(Math.abs(v), u * 0.92)) * smoothstep(0.25, 0.6, u));
         // edges catch the light and look thinner
         c.lerp(white, 0.1 * Math.pow(Math.abs(v), 4) * smoothstep(0.3, 1, u));
         colors.push(c.r, c.g, c.b);
@@ -147,7 +167,7 @@ export function freshPetal(
 /** A leaf: a pointed surface folded along a paler midrib. */
 export function freshLeaf(length: number, width: number, curl: number, hex: string, rib: string) {
   return cached(`fl:${r(length)}:${r(width)}:${r(curl)}:${hex}:${rib}`, () => {
-    const g = freshPetal(length, width, curl, { shape: "lance", cup: -0.25, ruffle: 0.04, wide: 1.25 }, { main: hex }).clone();
+    const g = freshPetal(length, width, curl, { ...DEFAULT_HINTS, shape: "lance", cup: -0.25, ruffle: 0.04, wide: 1.25 }, { main: hex }).clone();
     // recolour: a narrow pale midrib instead of a petal's shading
     const pos = g.getAttribute("position");
     const col = g.getAttribute("color");
