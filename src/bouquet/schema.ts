@@ -29,12 +29,32 @@ export const SHAPES = [
 ] as const;
 export type ShapeId = (typeof SHAPES)[number]["id"];
 
+/**
+ * Ways to wrap it. `slots` says which colours each one uses and what to call
+ * them; the ribbon is always there. Never rename an id: saved bouquets use them.
+ */
 export const WRAPS = [
-  { id: "cone", label: "Layered cone" },
-  { id: "simple", label: "Single wrap" },
-  { id: "none", label: "Ribbon only" },
-] as const;
+  { id: "cone", label: "Layered cone", slots: { paper: "Paper", inner: "Inner layer" } },
+  { id: "korean", label: "Korean layers", slots: { paper: "Front sheets", inner: "Back sheets" } },
+  { id: "simple", label: "Single wrap", slots: { paper: "Paper" } },
+  { id: "kraft", label: "Kraft paper", slots: { inner: "Tissue" } },
+  { id: "mesh", label: "Mesh", slots: { paper: "Mesh", inner: "Paper inside" } },
+  { id: "cellophane", label: "Cellophane", slots: {} },
+  { id: "box", label: "Flower box", slots: { paper: "Box" } },
+  { id: "basket", label: "Basket", slots: {} },
+  { id: "none", label: "Ribbon only", slots: {} },
+] as const satisfies readonly { id: string; label: string; slots: { paper?: string; inner?: string } }[];
 export type WrapId = (typeof WRAPS)[number]["id"];
+const WRAP_IDS = WRAPS.map((w) => w.id) as [WrapId, ...WrapId[]];
+
+/** Wraps the flowers sit in, rather than wrapped round the stems. */
+export const isContainer = (style: WrapId) => style === "box" || style === "basket";
+
+/** The colour slots a wrap uses, with their names: [["paper", "Paper"], ["inner", "Inner layer"]]. */
+export function wrapSlots(style: WrapId): ["paper" | "inner", string][] {
+  const slots: { paper?: string; inner?: string } = WRAPS.find((w) => w.id === style)?.slots ?? {};
+  return (["paper", "inner"] as const).filter((k) => slots[k]).map((k) => [k, slots[k]!]);
+}
 
 export const SIZES = [
   { id: "small", label: "Small", hint: "a handful" },
@@ -65,7 +85,7 @@ export const Bouquet = z.object({
   shape: z.enum(["dome", "tall", "loose", "front"]).default("dome"),
   wrap: z
     .object({
-      style: z.enum(["cone", "simple", "none"]).default("cone"),
+      style: z.enum(WRAP_IDS).default("cone"),
       paper: colour.default("blush"),
       inner: colour.default("white"),
       ribbon: colour.default("rose"),

@@ -136,7 +136,8 @@ describe("surprise", () => {
   it("stays inside her palette", () => {
     for (let seed = 1; seed < 30; seed++) {
       const b = surprise({ palette: "her", seed });
-      const allowed = new Set<string>([...PALETTES.her.colours, "softblue", "lavender", "yellow", "brown"]);
+      // sage is for eucalyptus, which is greenery rather than a flower colour
+      const allowed = new Set<string>([...PALETTES.her.colours, "softblue", "lavender", "yellow", "brown", "sage"]);
       for (const s of b.stems) expect(allowed.has(s.main), `${s.flower} ${s.main}`).toBe(true);
       expect(totalStems(b)).toBeGreaterThan(0);
     }

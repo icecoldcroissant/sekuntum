@@ -65,22 +65,52 @@ export function flowerGroups(b: Pick<Bouquet, "stems">): FlowerGroup[] {
 export const groupKey = (flower: string, main: string, detail: string) => `${flower}|${main}|${detail}`;
 
 /** The wrap in words: "Blush paper over a white inner layer, rose ribbon". */
-export function wrapText(b: Bouquet): string {
+export function wrapText(b: Pick<Bouquet, "wrap">): string {
   const w = b.wrap;
-  return w.style === "none"
-    ? `${name(w.ribbon as ColourKey)} ribbon tied round the stems`
-    : `${name(w.paper as ColourKey)} paper${w.style === "cone" ? ` over a ${name(w.inner as ColourKey).toLowerCase()} inner layer` : ""}, ${name(w.ribbon as ColourKey).toLowerCase()} ribbon`;
+  const paper = name(w.paper as ColourKey);
+  const inner = name(w.inner as ColourKey).toLowerCase();
+  const ribbon = name(w.ribbon as ColourKey).toLowerCase();
+  switch (w.style) {
+    case "none":
+      return `${name(w.ribbon as ColourKey)} ribbon tied round the stems`;
+    case "cone":
+      return `${paper} paper over a ${inner} inner layer, ${ribbon} ribbon`;
+    case "korean":
+      return `Korean-style layered wrap: ${paper.toLowerCase()} sheets in front, ${inner} sheets behind, ${ribbon} ribbon`;
+    case "simple":
+      return `${paper} paper, ${ribbon} ribbon`;
+    case "kraft":
+      return `Kraft paper with ${inner} tissue inside, ${ribbon} ribbon`;
+    case "mesh":
+      return `${paper} mesh over ${inner} paper, ${ribbon} ribbon`;
+    case "cellophane":
+      return `Clear cellophane, ${ribbon} ribbon`;
+    case "box":
+      return `Arranged in a round ${paper.toLowerCase()} flower box, ${ribbon} ribbon`;
+    case "basket":
+      return `Arranged in a wicker basket, ${ribbon} ribbon on the handle`;
+  }
+}
+
+/** The colour that stands for the wrap in a list. */
+function wrapColour(b: Bouquet): ColourKey {
+  const w = b.wrap;
+  switch (w.style) {
+    case "none":
+    case "cellophane":
+    case "basket":
+      return w.ribbon as ColourKey;
+    case "kraft":
+      return "brown";
+    default:
+      return w.paper as ColourKey;
+  }
 }
 
 export function floristLines(b: Bouquet): PartLine[] {
   const lines: PartLine[] = flowerGroups(b).map((g) => ({ colour: g.main, count: g.count, text: g.text }));
   if (b.greenery) lines.push({ colour: "green", count: b.greenery, text: "leaves or greenery around the edge" });
-  const w = b.wrap;
-  lines.push({
-    colour: w.style === "none" ? (w.ribbon as ColourKey) : (w.paper as ColourKey),
-    count: null,
-    text: wrapText(b),
-  });
+  lines.push({ colour: wrapColour(b), count: null, text: wrapText(b) });
   if (b.card) lines.push({ colour: null, count: null, text: `Card: "${b.card.message || "For you, with love"}"` });
   if (b.tobi) lines.push({ colour: "red", count: null, text: "Little Tobi (red and black octopus)" });
   return lines;

@@ -66,6 +66,22 @@ Phones come first. On a phone the workbench pins the mat to the top of the
 screen and puts the flowers, your hand, the wrap, the extras and the list in
 tabs along the bottom.
 
+## Flowers and wraps
+
+Fifteen flowers a florist keeps in buckets: rose, spray rose, lily, tulip,
+peony, hydrangea, carnation, lisianthus, chrysanthemum, gerbera, sunflower,
+daisy, stock, baby's breath and eucalyptus. Hydrangeas are a ball of tiny
+florets baked into one mesh (`src/three/posy.ts`); spray roses and
+lisianthus carry smaller flowers or buds on side stems; eucalyptus is
+greenery, so the arranger puts it round the edge and the wrap is sized to
+the flowers, not the leaves.
+
+Nine ways to wrap it (`src/three/Wrap.tsx`): layered cone, Korean layers,
+single wrap, kraft paper with tissue, mesh, cellophane, a round flower box,
+a basket, or just a ribbon. Each wrap only offers the colours it uses, and
+the florist brief says it in a florist's words. In a box or basket the stems
+stop short inside it.
+
 ## Looks and quality
 
 - **Fresh or pipe cleaner.** One switch, remembered per browser
@@ -106,6 +122,8 @@ src/
     palette.ts        colours a flower can be made in
   three/              the 3D side
     geometry.ts       wire shapes: petal loops, veins, stamens, cached by shape
+    fresh.ts          real petals: filled, cupped, ruffled surfaces with baked colour
+    posy.ts           a ball of tiny florets (hydrangea) merged into one mesh
     pipeCleaner.ts    the fuzzy material: procedural fibre normal map + sheen
     Flower.tsx        turns a spec into a 3D flower
     Stage.tsx         soft studio light (no downloaded environment maps)
@@ -117,7 +135,7 @@ src/
     store.ts          saved bouquets: this browser when signed out, Supabase when signed in
   three/
     BouquetModel.tsx  a whole bouquet: stems through one tying point, wrap, extras
-    Wrap.tsx          folded paper, satin ribbon and bow, greenery
+    Wrap.tsx          paper cones and sheets, mesh, cellophane, box, basket, ribbon, greenery
     Tobi3D.tsx        Tobi as a pipe-cleaner octopus
     MessageCard.tsx   the card, written in Caveat on a canvas texture
   lib/                supabase client, session, sounds, colour helpers
@@ -149,10 +167,10 @@ A few decisions worth knowing:
 | Phase | What | Status |
 |---|---|---|
 | 0 | Name, mood board, Tobi | Done |
-| 1 | Flower engine + catalogue (9 flowers) | Done |
+| 1 | Flower engine + catalogue (9 flowers, 15 since phase B) | Done |
 | 2 | Bouquet studio: arranging, wrapping, saving to Supabase, scrapbook redesign | Done |
 | A | Phone-first workbench, adjustable 3D quality, drawing on demand | Done |
-| B | Fresh-flower look (lily, peony and stock tuned first), more florist flowers and wraps | In progress |
+| B | Fresh-flower look for every flower, six more florist flowers, six more wraps | Done |
 | C | Florist brief: WhatsApp image card, 3D link, PDF and copy text | Done |
 | D | Variety and memory: given history, her profile, surprises that avoid repeats | |
 | E | Ready for other people: profiles, sign-up, first-time walkthrough | |
