@@ -1,5 +1,5 @@
 import { seeded } from "@/three/geometry";
-import { Bouquet, SHAPES, signature, type BouquetInput } from "./schema";
+import { Bouquet, SHAPES, signature, type BouquetInput, type WrapId } from "./schema";
 
 /*
  * "Surprise me": a new bouquet in a chosen palette that doesn't repeat
@@ -18,6 +18,19 @@ export const PALETTES = {
 export type PaletteId = keyof typeof PALETTES;
 
 const LIGHT = new Set(["white", "blush", "peach", "lavender", "softblue", "yellow"]);
+
+/** How often each wrap comes up: the everyday ones most. */
+const WRAP_ODDS: [WrapId, number][] = [
+  ["cone", 20],
+  ["korean", 20],
+  ["simple", 12],
+  ["none", 10],
+  ["kraft", 10],
+  ["mesh", 8],
+  ["cellophane", 6],
+  ["box", 8],
+  ["basket", 6],
+];
 
 export function surprise(options: {
   palette: PaletteId;
@@ -38,15 +51,26 @@ export function surprise(options: {
   let out: Bouquet | null = null;
 
   for (let attempt = 0; attempt < 25; attempt++) {
-    const focal = shuffle(
-      ["rose", "lily", "tulip", "gerbera", "peony", ...(pal.includes("yellow") ? ["sunflower"] : [])] as const,
-    ).slice(0, int(1, 3));
+    const focal = shuffle([
+      "rose",
+      "lily",
+      "tulip",
+      "gerbera",
+      "peony",
+      "carnation",
+      "lisianthus",
+      "hydrangea",
+      "spray-rose",
+      "chrysanthemum",
+      ...(pal.includes("yellow") ? ["sunflower"] : []),
+    ] as const).slice(0, int(1, 3));
     const stems: BouquetInput["stems"] = [];
     for (const flower of focal) {
       for (const c of shuffle(pal).slice(0, rand() < 0.55 ? 2 : 1)) {
         const main = flower === "sunflower" ? "yellow" : c;
         const detail = flower === "sunflower" ? "brown" : rand() < 0.5 ? main : pick(pal);
-        stems.push({ flower, main, detail, count: int(1, 3) });
+        // hydrangeas are big: one or two is plenty
+        stems.push({ flower, main, detail, count: flower === "hydrangea" ? int(1, 2) : int(1, 3) });
       }
     }
     if (rand() < 0.4) stems.push({ flower: "stock", main: pick(pal), detail: pick(pal), count: int(2, 3) });
@@ -58,13 +82,16 @@ export function surprise(options: {
         stems.push({ flower: "babys-breath", main: rand() < 0.7 ? "white" : pick(pal), detail: "white", count: int(3, 5) });
       }
     }
+    if (rand() < 0.35) stems.push({ flower: "eucalyptus", main: "sage", detail: "sage", count: int(2, 4) });
     const light = pal.filter((c) => LIGHT.has(c));
+    let roll = rand() * WRAP_ODDS.reduce((n, [, w]) => n + w, 0);
+    const style = WRAP_ODDS.find(([, w]) => (roll -= w) < 0)?.[0] ?? "cone";
     out = Bouquet.parse({
       name: "",
       stems,
       shape: pick(SHAPES).id,
       wrap: {
-        style: rand() < 0.2 ? "none" : rand() < 0.6 ? "cone" : "simple",
+        style,
         paper: pick(light.length ? light : ["white"]),
         inner: pick(["white", ...light]),
         ribbon: pick(pal),

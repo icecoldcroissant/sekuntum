@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { arrange, BIND_Y, type Arrangement, type Vec3 } from "@/bouquet/arrange";
-import type { Bouquet } from "@/bouquet/schema";
+import { isContainer, type Bouquet } from "@/bouquet/schema";
 import { getFlower } from "@/flowers/catalog";
 import { hexOf, type ColourKey } from "@/flowers/palette";
 import { Flower, type Look } from "./Flower";
@@ -38,14 +38,16 @@ export function BouquetModel({
     [arrangement],
   );
 
-  const { rim } = arrangement;
+  const { rim, bounds } = arrangement;
   const wrapped = bouquet.wrap.style !== "none";
+  const contained = isContainer(bouquet.wrap.style);
   const card = useMemo(
     () => ({
       at: new THREE.Vector3(rim.radius * 0.8, rim.y + 0.95, rim.radius * 0.6),
-      from: new THREE.Vector3(rim.radius * 0.25, BIND_Y + 0.3, rim.radius * 0.2),
+      // the pick goes down among the stems, or into the box
+      from: new THREE.Vector3(rim.radius * 0.25, contained ? rim.y - 0.2 : BIND_Y + 0.3, rim.radius * 0.2),
     }),
-    [rim.radius, rim.y],
+    [rim.radius, rim.y, contained],
   );
 
   return (
@@ -67,6 +69,7 @@ export function BouquetModel({
       <Wrap
         style={bouquet.wrap.style}
         rim={rim}
+        top={bounds.top}
         paper={hexOf(bouquet.wrap.paper as ColourKey)}
         inner={hexOf(bouquet.wrap.inner as ColourKey)}
         ribbon={hexOf(bouquet.wrap.ribbon as ColourKey)}
