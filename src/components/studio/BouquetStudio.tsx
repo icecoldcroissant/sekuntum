@@ -3,7 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { floristLines, listText, pipeCleanerLines } from "@/bouquet/parts";
 import { DEFAULT_BOUQUET, PRESETS } from "@/bouquet/presets";
-import { MAX_STEMS, readBouquet, SHAPES, signature, totalStems, WRAPS, type Bouquet, type Brief, type ShapeId, type WrapId } from "@/bouquet/schema";
+import {
+  MAX_STEMS,
+  readBouquet,
+  SHAPES,
+  signature,
+  totalStems,
+  WRAPS,
+  wrapSlots,
+  type Bouquet,
+  type Brief,
+  type ShapeId,
+  type WrapId,
+} from "@/bouquet/schema";
 import { newId, store, useSavedBouquets, type SavedBouquet } from "@/bouquet/store";
 import { summarise } from "@/bouquet/summary";
 import { PALETTES, surprise, type PaletteId } from "@/bouquet/surprise";
@@ -47,7 +59,13 @@ const SHAPE_ICONS: Record<ShapeId, string> = {
 };
 const WRAP_ICONS: Record<WrapId, string> = {
   cone: "M5 6 L27 6 L18 28 L14 28 Z M10 6 L15 28 M22 6 L17 28",
+  korean: "M4 9 L10 3 L13 11 L16 2 L19 11 L22 3 L28 9 L18 28 L14 28 Z",
   simple: "M6 6 L26 6 L18 28 L14 28 Z",
+  kraft: "M5 7 Q9 4 12 8 Q16 3 20 8 Q24 4 27 7 L18 28 L14 28 Z M11 13 L14 19 M21 12 L19 17",
+  mesh: "M5 6 L27 6 L18 28 L14 28 Z M9 6 L20 20 M15 6 L22 15 M23 6 L12 20 M17 6 L10 15",
+  cellophane: "M4 4 L12 10 L16 2 L20 10 L28 4 L18 28 L14 28 Z M10 14 L13 20",
+  box: "M6 12 L6 25 Q16 29 26 25 L26 12 M6 12 Q16 16 26 12 Q16 8 6 12 M6 18 Q16 22 26 18",
+  basket: "M5 15 L27 15 L24 27 L8 27 Z M8 15 Q16 0 24 15 M6 20 L26 20",
   none: "M16 6 L16 28 M12 18 Q16 12 20 18 Q16 24 12 18",
 };
 
@@ -241,13 +259,10 @@ export default function BouquetStudio() {
   };
 
   const lines = look === "pipe" ? pipeCleanerLines(bouquet) : floristLines(bouquet);
-  const wrapColours = (
-    [
-      ["paper", "Paper", "roll"],
-      ["inner", "Inner layer", "roll"],
-      ["ribbon", "Ribbon", "spool"],
-    ] as const
-  ).filter(([k]) => (k === "ribbon" ? true : k === "inner" ? bouquet.wrap.style === "cone" : bouquet.wrap.style !== "none"));
+  const wrapColours: (readonly ["paper" | "inner" | "ribbon", string, "roll" | "spool"])[] = [
+    ...wrapSlots(bouquet.wrap.style).map(([k, label]) => [k, label, "roll"] as const),
+    ["ribbon", "Ribbon", "spool"] as const,
+  ];
 
   const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const panel = (t: Tab) => ({
