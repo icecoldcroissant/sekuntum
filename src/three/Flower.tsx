@@ -20,6 +20,7 @@ import {
 } from "./geometry";
 import { DEFAULT_HINTS, freshLeaf, freshPetal, petalMaterial, smooth, type FreshHints } from "./fresh";
 import { pipeCleaner } from "./pipeCleaner";
+import { posyGeometry } from "./posy";
 
 const DEG = Math.PI / 180;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -167,15 +168,19 @@ function Florets({
   seed: number;
 }) {
   const placed = useMemo(() => {
-    const { from, to, count, size } = florets;
+    const { from, to, count, size, stalk, angle } = florets;
+    // how much each floret leans along the stem rather than straight out of it
+    const along = 1 / Math.tan(Math.max(1, angle) * DEG);
     return Array.from({ length: count }, (_, i) => {
       const f = count === 1 ? 1 : i / (count - 1);
       const t = from + (to - from) * f;
-      const angle = i * 137.5 * DEG;
-      const side = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
-      const dir = curve.getTangent(t).multiplyScalar(0.55).add(side).normalize();
+      const turn = i * 137.5 * DEG;
+      const side = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn));
+      const dir = curve.getTangent(t).multiplyScalar(along).add(side).normalize();
+      const base = curve.getPoint(t);
       return {
-        position: curve.getPoint(t),
+        base,
+        position: base.clone().addScaledVector(dir, stalk),
         quaternion: new THREE.Quaternion().setFromUnitVectors(UP, dir),
         scale: size[0] + (size[1] - size[0]) * f,
         swap: florets.detailEvery > 0 && i % florets.detailEvery === 0,
@@ -184,17 +189,23 @@ function Florets({
   }, [florets, curve]);
 
   const swapped: Resolve = (ref) => resolve(ref === "main" ? "detail" : ref);
+  const fresh = look === "fresh";
+  const stalk = florets.stalk > 0 ? twigWire(florets.stalk, 0, fresh ? 0.022 : 0.03) : null;
+  const stalkMaterial = fresh ? smooth(NATURE.stem) : pipeCleaner(NATURE.stem);
 
   return (
     <>
       {placed.map((p, i) => (
-        // real florets crowd the spike more than wire ones
-        <group key={i} position={p.position} quaternion={p.quaternion} scale={look === "fresh" ? p.scale * 1.3 : p.scale}>
-          {florets.parts.map((part, j) => (
-            <group key={j} position={[0, part.lift, 0]}>
-              <Part part={part} index={i * 10 + j} resolve={p.swap ? swapped : resolve} look={look} wobble={wobble} seed={seed} />
-            </group>
-          ))}
+        <group key={i}>
+          {stalk && <mesh geometry={stalk} position={p.base} quaternion={p.quaternion} material={stalkMaterial} />}
+          {/* real florets crowd the spike more than wire ones */}
+          <group position={p.position} quaternion={p.quaternion} scale={fresh && !stalk ? p.scale * 1.3 : p.scale}>
+            {florets.parts.map((part, j) => (
+              <group key={j} position={[0, part.lift, 0]}>
+                <Part part={part} index={i * 10 + j} resolve={p.swap ? swapped : resolve} look={look} wobble={wobble} seed={seed} />
+              </group>
+            ))}
+          </group>
         </group>
       ))}
     </>
@@ -208,6 +219,8 @@ function hintsFor(part: PetalRingPart): FreshHints {
     cup: f.cup ?? DEFAULT_HINTS.cup,
     ruffle: f.ruffle ?? DEFAULT_HINTS.ruffle,
     wide: f.wide ?? DEFAULT_HINTS.wide,
+    roll: f.roll ?? DEFAULT_HINTS.roll,
+    fringe: f.fringe ?? DEFAULT_HINTS.fringe,
   };
 }
 
@@ -232,38 +245,55 @@ function Part({
   switch (part.kind) {
     case "petals": {
       const rand = seeded(seed * 1000 + index * 97);
-      let shapes: { normal: THREE.BufferGeometry; alt: THREE.BufferGeometry | null; vein: THREE.BufferGeometry | null };
+      let shapes: {
+        normal: THREE.BufferGeometry;
+        alt: THREE.BufferGeometry | null;
+        vein: THREE.BufferGeometry | null;
+        inner: THREE.BufferGeometry | null;
+      };
       if (fresh) {
         const hints = hintsFor(part);
         const throat = part.fresh?.throat ? resolve(part.fresh.throat) : null;
         const stripe = part.vein ? resolve(part.vein) : null;
+        const edge = part.edge ? resolve(part.edge) : null;
         const make = (colour: ColourRef) =>
-          freshPetal(part.length, part.width, part.curl, hints, { main: resolve(colour), stripe, throat });
-        shapes = { normal: make(part.colour), alt: part.altColour ? make(part.altColour) : null, vein: null };
+          freshPetal(part.fresh?.length ?? part.length, part.width, part.fresh?.curl ?? part.curl, hints, {
+            main: resolve(colour),
+            stripe,
+            throat,
+            edge,
+          });
+        shapes = { normal: make(part.colour), alt: part.altColour ? make(part.altColour) : null, vein: null, inner: null };
       } else {
         shapes = {
           normal: petalLoop(part.length, part.width, part.curl, part.wire),
           alt: null,
           vein: part.vein ? veinLine(part.length, part.curl, part.wire * 0.7) : null,
+          // a two-colour petal is a loop inside a loop, the rim colour outside
+          inner: part.edge ? petalLoop(part.length * 0.68, part.width * 0.56, part.curl * 0.6, part.wire) : null,
         };
       }
+      const base = fresh ? (part.fresh?.base ?? 0) : 0;
+      const ringTilt = fresh ? (part.fresh?.tilt ?? part.tilt) : part.tilt;
       return (
         <>
           {Array.from({ length: part.count }, (_, k) => {
             // fresh petals wobble less: real flowers are tidier than hand-twisted wire
             const jitter = fresh ? wobble * 0.45 : wobble;
             const turn = part.twist + (k * 360) / part.count + (rand() - 0.5) * jitter * 10;
-            const tilt = part.tilt + (rand() - 0.5) * jitter * 14;
+            const tilt = ringTilt + (rand() - 0.5) * jitter * 14;
             const size = 1 + (rand() - 0.5) * jitter * 0.14;
             const useAlt = part.altEvery > 0 && part.altColour && k % part.altEvery === 0;
+            const colour = useAlt ? part.altColour! : part.colour;
             return (
               <group key={k} rotation={[0, turn * DEG, 0]}>
-                <group rotation={[tilt * DEG, 0, 0]} scale={size}>
+                <group position={[0, 0, base]} rotation={[tilt * DEG, 0, 0]} scale={size}>
                   {fresh ? (
                     <mesh geometry={useAlt && shapes.alt ? shapes.alt : shapes.normal} material={petalMaterial()} />
                   ) : (
                     <>
-                      <mesh geometry={shapes.normal} material={solid(useAlt ? part.altColour! : part.colour)} />
+                      <mesh geometry={shapes.normal} material={solid(part.edge ?? colour)} />
+                      {shapes.inner && <mesh geometry={shapes.inner} material={solid(colour)} />}
                       {shapes.vein && <mesh geometry={shapes.vein} material={solid(part.vein!)} />}
                     </>
                   )}
@@ -277,9 +307,12 @@ function Part({
     case "bud":
       return <mesh geometry={ball(part.radius)} scale={[1, part.squash, 1]} material={solid(part.colour)} />;
     case "coil":
-      return fresh ? (
+      return fresh && part.freshAs === "dome" ? (
         // a real flower's heart is a soft dome, not a ring
         <mesh geometry={ball(part.radius * 1.15)} scale={[1, 0.55, 1]} material={smooth(resolve(part.colour))} />
+      ) : fresh ? (
+        // a soft ring of pollen round the eye
+        <mesh geometry={coil(part.radius * 0.85, part.wire * 0.75)} position={[0, 0.04, 0]} rotation={[Math.PI / 2, 0, 0]} material={smooth(resolve(part.colour))} />
       ) : (
         <mesh geometry={coil(part.radius, part.wire)} rotation={[Math.PI / 2, 0, 0]} material={solid(part.colour)} />
       );
@@ -317,6 +350,20 @@ function Part({
             );
           })}
         </>
+      );
+    }
+    case "posy": {
+      const g = posyGeometry(part, look, {
+        main: resolve(part.floret.colour),
+        alt: resolve(part.altColour ?? part.floret.colour),
+      });
+      return (
+        // each flower turns its ball a different way, so a bunch of them don't look stamped
+        <group rotation={[0, (seed * 47 + index * 13) % 360 * DEG, 0]}>
+          <mesh geometry={g.main} material={fresh ? petalMaterial() : solid(part.floret.colour)} />
+          {g.alt && <mesh geometry={g.alt} material={solid(part.altColour!)} />}
+          {g.centres && part.centre && <mesh geometry={g.centres} material={solid(part.centre)} />}
+        </group>
       );
     }
     case "stamens": {

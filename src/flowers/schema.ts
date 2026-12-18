@@ -47,17 +47,35 @@ export const PetalRing = z.object({
   /** Every nth petal uses `altColour` instead (0 = never). */
   altEvery: z.number().int().min(0).default(0),
   altColour: ColourRef.optional(),
+  /**
+   * A second colour round the rim (picotee lisianthus). Fresh petals get a
+   * tinted edge; pipe-cleaner petals become a double loop, rim colour outside.
+   */
+  edge: ColourRef.optional(),
   /** How these petals look as real flowers (the fresh look). Pipe cleaners ignore it. */
   fresh: z
     .object({
-      /** round = spoon-shaped, lance = long and pointed (lilies), heart = broad with a notch. */
-      shape: z.enum(["round", "lance", "heart"]).optional(),
+      /**
+       * round = spoon-shaped, lance = long and pointed (lilies), heart = broad with a notch,
+       * strap = long with parallel sides (gerberas), fan = narrow base, broad square tip (carnations).
+       */
+      shape: z.enum(["round", "lance", "heart", "strap", "fan"]).optional(),
       /** How much the edges fold toward the centre: 0 = flat, 1 = deep cup. */
       cup: z.number().min(-1).max(1).optional(),
       /** Waviness along the edge (peonies). */
       ruffle: z.number().min(0).max(1).optional(),
       /** Real petals overlap more than wire loops: widen them by this much. */
       wide: z.number().min(0.5).max(2.5).optional(),
+      /** The top corners roll back outward, like a rose petal's. */
+      roll: z.number().min(0).max(1).optional(),
+      /** Small teeth cut into the tip (carnations). */
+      fringe: z.number().min(0).max(0.3).optional(),
+      /** Fresh-only overrides, so tuning real petals never changes the pipe-cleaner version. */
+      tilt: z.number().min(-30).max(120).optional(),
+      curl: z.number().min(-1).max(1).optional(),
+      length: z.number().positive().max(2).optional(),
+      /** Petals start this far out from the centre, round a fat base (tulips). */
+      base: z.number().min(0).max(0.4).optional(),
       /** A tint at the base of each petal, like a lily's green throat. */
       throat: ColourRef.optional(),
     })
@@ -81,6 +99,8 @@ export const Coil = z.object({
   wire,
   lift: z.number().default(0),
   colour: ColourRef,
+  /** As a fresh flower: a soft dome (peony heart) or a ring of pollen (gerbera eye). */
+  freshAs: z.enum(["dome", "ring"]).default("dome"),
 });
 
 /** Thin wires with a pom-pom on the end (lily stamens). */
@@ -113,9 +133,30 @@ export const Cluster = z.object({
   altColour: ColourRef.optional(),
 });
 
-export const HeadPart = z.discriminatedUnion("kind", [PetalRing, Bud, Coil, Stamens, Cluster]);
+/** A ball of many tiny flowers (hydrangea). Each floret is a small ring of petals. */
+export const Posy = z.object({
+  kind: z.literal("posy"),
+  count: z.number().int().min(4).max(80),
+  /** Radius of the ball. */
+  radius: z.number().positive().max(1),
+  /** How far round the ball the florets reach: 90 = a half ball. */
+  cap: z.number().min(10).max(150).default(90),
+  /** 1 = round, below 1 = a flatter mophead. */
+  squash: z.number().min(0.3).max(1.5).default(1),
+  lift: z.number().default(0),
+  /** One floret; its colour is the posy's main colour. */
+  floret: PetalRing,
+  /** Every nth floret uses `altColour` instead (0 = never). */
+  altEvery: z.number().int().min(0).default(0),
+  altColour: ColourRef.optional(),
+  /** A tiny dot in the middle of each floret. */
+  centre: ColourRef.optional(),
+});
+
+export const HeadPart = z.discriminatedUnion("kind", [PetalRing, Bud, Coil, Stamens, Cluster, Posy]);
 export type HeadPart = z.infer<typeof HeadPart>;
 export type PetalRingPart = z.infer<typeof PetalRing>;
+export type PosyPart = z.infer<typeof Posy>;
 
 export const Leaf = z.object({
   /** 0 = bottom of the stem, 1 = just under the head. */
@@ -145,6 +186,11 @@ export const FlowerSpec = z.object({
   head: z.array(HeadPart).min(1),
   /** Scales the whole head. */
   headScale: z.number().positive().default(1),
+  /**
+   * Where it goes in a bouquet. Spikes (stock) stand in the middle; foliage
+   * (eucalyptus) fans out round the edge. Left out, it's worked out from the shape.
+   */
+  role: z.enum(["focal", "filler", "spike", "foliage"]).optional(),
   /** 0 = head follows the stem's direction, 1 = head always faces the sky. */
   upright: z.number().min(0).max(1).default(0),
   /** Handmade unevenness: 0 = machine perfect, 1 = clearly hand-twisted. */
@@ -166,6 +212,10 @@ export const FlowerSpec = z.object({
       from: z.number().min(0).max(1),
       to: z.number().min(0).max(1).default(1),
       count: z.number().int().min(1).max(40),
+      /** A short side stem to each floret, for sprays (spray roses). 0 = sitting on the stem. */
+      stalk: z.number().min(0).max(1).default(0),
+      /** How far each floret leans out from the stem, in degrees. */
+      angle: z.number().min(0).max(120).default(61),
       parts: z.array(z.discriminatedUnion("kind", [PetalRing, Bud, Coil])).min(1),
       /** Floret size at the bottom and the top of the spike. */
       size: z.tuple([z.number().positive(), z.number().positive()]).default([1.2, 0.75]),

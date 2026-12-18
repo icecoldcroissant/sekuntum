@@ -37,6 +37,22 @@ const PRESET_INPUTS: { id: string; label: string; bouquet: BouquetInput }[] = [
     },
   },
   {
+    id: "korean",
+    label: "Roses and hydrangea, Korean wrap",
+    bouquet: {
+      name: "Roses and hydrangea",
+      stems: [
+        g("rose", "blush", "pink", 5),
+        g("hydrangea", "white", "blush", 1),
+        g("spray-rose", "pink", "rose", 3),
+        g("lisianthus", "white", "pink", 2),
+        g("eucalyptus", "sage", "sage", 3),
+      ],
+      wrap: { style: "korean", paper: "blush", inner: "white", ribbon: "pink" },
+      greenery: 3,
+    },
+  },
+  {
     id: "roses",
     label: "Little pink roses",
     bouquet: {

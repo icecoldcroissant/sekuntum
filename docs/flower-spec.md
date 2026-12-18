@@ -1,7 +1,8 @@
 # The flower spec format
 
 Every flower in Happiest is a plain object. The renderer turns it into
-pipe-cleaner geometry, so you never model a flower by hand. Specs live in
+3D geometry, as a fresh flower or as pipe cleaners, so you never model a
+flower by hand. Specs live in
 `src/flowers/catalog.ts` and are checked by the schema in
 `src/flowers/schema.ts` when the app starts and in `npm test`.
 
@@ -44,6 +45,26 @@ you would assemble them by hand.
 | `colour` | | Colour role |
 | `vein` | | Optional stripe up the middle of each petal |
 | `altEvery`, `altColour` | 0 | Every nth petal in another colour |
+| `edge` | | A rim in another colour (picotee lisianthus). Pipe cleaners make it a loop inside a loop. |
+| `fresh` | | How the petals look as a real flower; see below |
+
+#### `fresh`: real petals
+
+The pipe-cleaner look only uses the wire outline. The fresh look fills each
+petal in, and these hints shape it. None of them change the pipe-cleaner
+version.
+
+| Field | Default | What it does |
+|---|---|---|
+| `shape` | `"round"` | `round` spoon, `lance` long and pointed (lily), `heart` broad with a notch, `strap` parallel sides (gerbera, daisy), `fan` narrow base and square tip (carnation) |
+| `cup` | 0.2 | How far the edges fold toward the centre |
+| `ruffle` | 0 | Waves along the edge (peony, carnation) |
+| `wide` | 1.15 | Real petals overlap more than loops: widen them by this much |
+| `roll` | 0 | The top corners roll back outward (rose) |
+| `fringe` | 0 | Small teeth cut into the tip (carnation) |
+| `base` | 0 | Petals start this far out, round a fat base (tulip, rose) |
+| `throat` | | A tint at the base of each petal (lily) |
+| `tilt`, `curl`, `length` | | Override the ring's own values for the fresh look only |
 
 ### `bud`: a fuzzy ball or button
 
@@ -51,7 +72,8 @@ you would assemble them by hand.
 
 ### `coil`: a wire wound into a ring
 
-`radius`, `wire`, `lift`, `colour`.
+`radius`, `wire`, `lift`, `colour`, and `freshAs`: as a fresh flower, a soft
+`"dome"` (peony heart, the default) or a `"ring"` of pollen (gerbera eye).
 
 ### `stamens`: thin wires with a pom-pom tip
 
@@ -72,6 +94,21 @@ For baby's breath and other airy fillers.
 | `colour` | | Colour role |
 | `altEvery`, `altColour` | 0 | Every nth pom-pom in another colour |
 
+### `posy`: a ball of tiny flowers
+
+For hydrangeas. The florets are spread over a ball on a golden-angle spiral
+and baked into one mesh, so forty-odd florets cost one draw call.
+
+| Field | Default | What it does |
+|---|---|---|
+| `count` | | Number of florets |
+| `radius` | | Radius of the ball |
+| `cap` | 90 | How far round the ball they reach: 90 = a half ball |
+| `squash` | 1 | Below 1 is a flatter mophead |
+| `floret` | | One floret, as a `petals` ring; its `colour` is the posy's main colour |
+| `altEvery`, `altColour` | 0 | Every nth floret in another colour |
+| `centre` | | A tiny dot in the middle of each floret |
+
 ## Florets: small flowers up the stem
 
 Spike flowers like stock carry their flowers along the stem instead of in
@@ -83,6 +120,8 @@ golden angle, so they never line up in rows.
 |---|---|---|
 | `from`, `to` | `to`: 1 | Where the florets start and stop up the stem, 0 to 1 |
 | `count` | | Number of florets |
+| `stalk` | 0 | A side stem to each floret, for sprays (spray roses, lisianthus buds). 0 = sitting on the stem |
+| `angle` | 61 | How far each floret leans out from the stem, in degrees |
 | `parts` | | What one floret is made of |
 | `size` | `[1.2, 0.75]` | Floret size at the bottom and the top of the spike |
 | `detailEvery` | 0 | Every nth floret swaps `"main"` for `"detail"` |
@@ -95,6 +134,7 @@ golden angle, so they never line up in rows.
 | `name`, `plural`, `genus` | Shown in the catalogue |
 | `meaning` | What the flower traditionally says, in a sentence or two |
 | `defaults` | The `main` and `detail` colour keys it starts in |
+| `role` | Where it goes in a bouquet: `"spike"` stands in the middle, `"foliage"` fans out round the edge. Left out, florets without stalks make a spike, everything else is a flower. |
 | `headScale` | Scales the whole head |
 | `upright` | 0 = head follows the stem, 1 = always faces the sky (tulips: 0.5) |
 | `wobble` | Handmade unevenness, 0 to 1 |
@@ -113,8 +153,8 @@ export const daisy = defineFlower({
   detailLabel: "Centre",
   defaults: { main: "white", detail: "yellow" },
   head: [
-    { kind: "petals", count: 12, length: 0.34, width: 0.065, tilt: 80, wire: 0.026, colour: "main" },
-    { kind: "petals", count: 12, length: 0.3, width: 0.06, tilt: 74, twist: 15, lift: 0.015, wire: 0.026, colour: "main" },
+    { kind: "petals", count: 12, length: 0.34, width: 0.065, tilt: 80, wire: 0.026, colour: "main", fresh: { shape: "strap", cup: 0.12, wide: 1.05, fringe: 0.02 } },
+    { kind: "petals", count: 12, length: 0.3, width: 0.06, tilt: 74, twist: 15, lift: 0.015, wire: 0.026, colour: "main", fresh: { shape: "strap", cup: 0.12, wide: 1.05, fringe: 0.02 } },
     { kind: "bud", radius: 0.1, squash: 0.55, lift: 0.03, colour: "detail" },
   ],
   headScale: 1.15,

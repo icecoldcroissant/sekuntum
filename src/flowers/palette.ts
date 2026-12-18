@@ -15,6 +15,7 @@ export const FLOWER_COLOURS = {
   softblue: { name: "Soft blue", hex: "#A9CBEE" },
   blue: { name: "Blue", hex: "#4F8FD6" },
   green: { name: "Green", hex: "#7DB24A" },
+  sage: { name: "Sage", hex: "#93AD98" },
   brown: { name: "Brown", hex: "#7A4A2A" },
   black: { name: "Black", hex: "#2A2A2A" },
 } as const;

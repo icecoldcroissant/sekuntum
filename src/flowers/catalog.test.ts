@@ -25,22 +25,28 @@ describe("flower catalogue", () => {
   it("every flower uses its main colour somewhere", () => {
     for (const f of CATALOG) {
       const parts = [...f.head, ...(f.florets?.parts ?? [])];
-      const usesMain = parts.some((p) => p.colour === "main");
+      const usesMain = parts.some((p) => (p.kind === "posy" ? p.floret.colour : p.colour) === "main");
       expect(usesMain, f.id).toBe(true);
     }
   });
 
-  it("has the nine starter flowers", () => {
+  it("has the florist's flowers, focal flowers first and greenery last", () => {
     expect(CATALOG.map((f) => f.id)).toEqual([
       "rose",
+      "spray-rose",
       "lily",
       "tulip",
       "peony",
+      "hydrangea",
+      "carnation",
+      "lisianthus",
+      "chrysanthemum",
       "gerbera",
       "sunflower",
       "daisy",
       "stock",
       "babys-breath",
+      "eucalyptus",
     ]);
   });
 
