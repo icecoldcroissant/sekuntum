@@ -11,6 +11,7 @@ export type Database = {
         Row: {
           bouquet: NonNullable<Json>;
           created_at: string;
+          given: Json | null;
           given_on: string | null;
           id: string;
           updated_at: string;
@@ -19,6 +20,7 @@ export type Database = {
         Insert: {
           bouquet: NonNullable<Json>;
           created_at?: string;
+          given?: Json | null;
           given_on?: string | null;
           id?: string;
           updated_at?: string;
@@ -27,8 +29,27 @@ export type Database = {
         Update: {
           bouquet?: NonNullable<Json>;
           created_at?: string;
+          given?: Json | null;
           given_on?: string | null;
           id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      her_profiles: {
+        Row: {
+          profile: NonNullable<Json>;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          profile?: NonNullable<Json>;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          profile?: NonNullable<Json>;
           updated_at?: string;
           user_id?: string;
         };
