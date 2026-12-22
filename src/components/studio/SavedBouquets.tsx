@@ -4,11 +4,12 @@ import { useState } from "react";
 import { signature } from "@/bouquet/schema";
 import { moveBrowserBouquetsToAccount, store, useStoreStatus, type SavedBouquet } from "@/bouquet/store";
 import { summarise } from "@/bouquet/summary";
+import { GivenSheet } from "../her/GivenSheet";
 import { BouquetSticker } from "../ui/BouquetSticker";
 import styles from "./Studio.module.css";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-const short = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const short = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 const BACKS = ["#fde4ea", "#dff0e8", "#fff1cf", "#e6eefb"];
 
@@ -16,19 +17,19 @@ export function SavedBouquets({
   saved,
   openId,
   onOpen,
-  onGiven,
   onNote,
 }: {
   saved: readonly SavedBouquet[];
   openId: string | null;
   onOpen: (s: SavedBouquet) => void;
-  onGiven: (given: boolean) => void;
   onNote: (message: string) => void;
 }) {
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [giving, setGiving] = useState<string | null>(null);
+  const givingEntry = saved.find((s) => s.id === giving) ?? null;
   const [moving, setMoving] = useState(false);
   const status = useStoreStatus();
-  const given = saved.filter((s) => s.givenOn).length;
+  const given = saved.filter((s) => s.given).length;
   const mixes = new Set(saved.map((s) => signature(s.bouquet))).size;
 
   const where =
@@ -93,7 +94,12 @@ export function SavedBouquets({
                 <span className={styles.pin} aria-hidden="true" />
                 <div className={styles.photo} style={{ background: BACKS[i % BACKS.length] }}>
                   <BouquetSticker bouquet={s.bouquet} size={150} />
-                  {s.givenOn && <span className={`type ${styles.stamp}`}>given {short(s.givenOn)}</span>}
+                  {s.given && (
+                    <span className={`type ${styles.stamp}`}>
+                      given {short(s.given.on)}
+                      {s.given.occasion ? ` · ${s.given.occasion.toLowerCase()}` : ""}
+                    </span>
+                  )}
                 </div>
                 <h3 className="hand">{s.bouquet.name || "Untitled bouquet"}</h3>
                 <p className={`type ${styles.polaroidMeta}`}>saved {date(s.createdAt)}</p>
@@ -102,17 +108,8 @@ export function SavedBouquets({
                   <button type="button" className="tag small" onClick={() => onOpen(s)}>
                     Open
                   </button>
-                  <button
-                    type="button"
-                    className="tag small kraft"
-                    onClick={() =>
-                      store.setGiven(s.id, s.givenOn ? null : new Date().toISOString()).then(
-                        () => onGiven(!s.givenOn),
-                        (e: Error) => onNote(`Couldn't update: ${e.message}`),
-                      )
-                    }
-                  >
-                    {s.givenOn ? "Not given" : "Given today"}
+                  <button type="button" className="tag small kraft" onClick={() => setGiving(s.id)}>
+                    {s.given ? "How it went" : "Given it"}
                   </button>
                   <button
                     type="button"
@@ -135,6 +132,7 @@ export function SavedBouquets({
           </ul>
         )}
       </div>
+      {givingEntry && <GivenSheet entry={givingEntry} onClose={() => setGiving(null)} onNote={onNote} />}
     </section>
   );
 }

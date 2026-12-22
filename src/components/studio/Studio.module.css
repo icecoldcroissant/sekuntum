@@ -310,6 +310,22 @@
   animation: pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
+/* her favourites get a heart; flowers she doesn't like fade back */
+.favHeart {
+  position: absolute;
+  top: 2px;
+  left: calc(50% - 48px);
+  color: var(--rose);
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: 0 0 3px #fffdfa, 0 0 3px #fffdfa;
+}
+
+.notForHer .bunch {
+  opacity: 0.4;
+  filter: grayscale(0.7);
+}
+
 @keyframes pop {
   from {
     scale: 0.4;

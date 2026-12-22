@@ -16,14 +16,17 @@ import {
   type ShapeId,
   type WrapId,
 } from "@/bouquet/schema";
+import { recentMains } from "@/bouquet/given";
 import { newId, store, useSavedBouquets, type SavedBouquet } from "@/bouquet/store";
 import { summarise } from "@/bouquet/summary";
 import { PALETTES, surprise, type PaletteId } from "@/bouquet/surprise";
 import { getFlower } from "@/flowers/catalog";
 import { hexOf, type ColourKey } from "@/flowers/palette";
+import { useHerProfile } from "@/her/profile";
 import { look as lookPref } from "@/lib/prefs";
 import { sound } from "@/lib/sound";
 import { CARD_PHOTO } from "@/share/card";
+import { ComingUp } from "../her/ComingUp";
 import { CuttingMat } from "../ui/CuttingMat";
 import { FlowerSticker } from "../ui/FlowerSticker";
 import { StickyNote } from "../ui/StickyNote";
@@ -108,6 +111,7 @@ export default function BouquetStudio() {
   const [turningChoice, setTurning] = useState<boolean | null>(null);
   const turning = turningChoice ?? !reduceMotion;
   const saved = useSavedBouquets();
+  const her = useHerProfile();
   const typingSnapshot = useRef<Bouquet | null>(null);
   const workRef = useRef<HTMLElement>(null);
   const snapRef = useRef<Snapshot | null>(null);
@@ -203,7 +207,7 @@ export default function BouquetStudio() {
       id: existing?.id ?? newId(),
       bouquet: { ...bouquet, name },
       createdAt: existing?.createdAt ?? new Date().toISOString(),
-      givenOn: existing?.givenOn ?? null,
+      given: existing?.given ?? null,
     };
     try {
       const id = await store.save(entry);
@@ -222,6 +226,8 @@ export default function BouquetStudio() {
       seed: Math.floor(Math.random() * 2 ** 31),
       avoid: [...saved.map((s) => signature(s.bouquet)), signature(bouquet)],
       keep: { tobi: bouquet.tobi, card: bouquet.card },
+      her,
+      recent: recentMains(saved),
     });
     setPicker(null);
     setSavedId(null);
@@ -298,6 +304,10 @@ export default function BouquetStudio() {
           </button>
         </div>
       </header>
+
+      <div className="wrap">
+        <ComingUp link={false} />
+      </div>
 
       <nav className={`wrap ${styles.ideas}`} aria-label="Starting points">
         <span className="hand">start from</span>
@@ -376,7 +386,7 @@ export default function BouquetStudio() {
             </div>
           </div>
           <div {...panel("flowers")}>
-            <Buckets counts={counts} onAdd={addFlower} />
+            <Buckets counts={counts} onAdd={addFlower} favourites={her.flowers} avoid={her.avoidFlowers} />
           </div>
         </div>
 
@@ -691,13 +701,9 @@ export default function BouquetStudio() {
       <SavedBouquets
         saved={saved}
         openId={savedId}
-        onNote={setNote}
-        onGiven={(given) => {
-          if (given) {
-            sound.chime();
-            react("yay! she got flowers!", "wow");
-          }
-          setNote(given ? "Marked as given today" : "Unmarked");
+        onNote={(message) => {
+          setNote(message);
+          if (message.startsWith("Given")) react("yay! she got flowers!", "wow");
         }}
         onOpen={(s) => {
           setPicker(null);
