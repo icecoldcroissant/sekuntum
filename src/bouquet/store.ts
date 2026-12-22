@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 import type { Json } from "@/lib/database.types";
 import { getSession, subscribeSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
+import { readGiven, type Given } from "./given";
+import { isLocalPhoto, uploadLocalPhoto } from "./photos";
 import { readBouquet, type Bouquet } from "./schema";
 
 /*
@@ -19,8 +21,8 @@ export type SavedBouquet = {
   id: string;
   bouquet: Bouquet;
   createdAt: string;
-  /** When it was given to her, if it has been. */
-  givenOn: string | null;
+  /** When and how it was given to her, if it has been. */
+  given: Given | null;
 };
 
 export type StoreMode = "browser" | "account";
@@ -31,7 +33,7 @@ export interface BouquetStore {
   /** Saves and returns the entry's id (the account store assigns new ones). */
   save(entry: SavedBouquet): Promise<string>;
   remove(id: string): Promise<void>;
-  setGiven(id: string, givenOn: string | null): Promise<void>;
+  setGiven(id: string, given: Given | null): Promise<void>;
 }
 
 const EMPTY: readonly SavedBouquet[] = [];
@@ -66,7 +68,7 @@ function readLocal(): SavedBouquet[] {
           id: e.id,
           bouquet,
           createdAt: typeof e.createdAt === "string" ? e.createdAt : new Date(0).toISOString(),
-          givenOn: typeof e.givenOn === "string" ? e.givenOn : null,
+          given: readGiven(e.given, e.givenOn),
         },
       ];
     });
@@ -111,8 +113,8 @@ function createLocalStore(): BouquetStore & { clear(): void } {
     async remove(id) {
       write(current().filter((s) => s.id !== id));
     },
-    async setGiven(id, givenOn) {
-      write(current().map((s) => (s.id === id ? { ...s, givenOn } : s)));
+    async setGiven(id, given) {
+      write(current().map((s) => (s.id === id ? { ...s, given } : s)));
     },
     clear() {
       write([]);
@@ -123,6 +125,9 @@ function createLocalStore(): BouquetStore & { clear(): void } {
 /* ---------- your account (Supabase) ---------- */
 
 const asJson = (b: Bouquet) => b as unknown as NonNullable<Json>;
+const givenJson = (g: Given | null) => (g ? (g as unknown as Json) : null);
+// noon UTC keeps the date the same in every time zone that matters here
+const givenOn = (g: Given | null) => (g ? `${g.on}T12:00:00Z` : null);
 const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
 function createAccountStore(): BouquetStore & { load(): Promise<void>; reset(): void; loading(): boolean } {
@@ -149,7 +154,7 @@ function createAccountStore(): BouquetStore & { load(): Promise<void>; reset(): 
       events.emit();
       const { data, error } = await supabase()
         .from("bouquets")
-        .select("id, bouquet, created_at, given_on")
+        .select("id, bouquet, created_at, given_on, given")
         .order("created_at", { ascending: false });
       pending = false;
       if (error) {
@@ -159,20 +164,22 @@ function createAccountStore(): BouquetStore & { load(): Promise<void>; reset(): 
       set(
         (data ?? []).flatMap((r) => {
           const bouquet = readBouquet(r.bouquet);
-          return bouquet ? [{ id: r.id, bouquet, createdAt: r.created_at, givenOn: r.given_on }] : [];
+          return bouquet ? [{ id: r.id, bouquet, createdAt: r.created_at, given: readGiven(r.given, r.given_on) }] : [];
         }),
       );
     },
     async save(entry) {
       const db = supabase().from("bouquets");
       if (isUuid(entry.id) && rows.some((r) => r.id === entry.id)) {
-        const { error } = await db.update({ bouquet: asJson(entry.bouquet), given_on: entry.givenOn }).eq("id", entry.id);
+        const { error } = await db
+          .update({ bouquet: asJson(entry.bouquet), given: givenJson(entry.given), given_on: givenOn(entry.given) })
+          .eq("id", entry.id);
         fail(error);
         set(rows.map((r) => (r.id === entry.id ? entry : r)));
         return entry.id;
       }
       const { data, error } = await db
-        .insert({ bouquet: asJson(entry.bouquet), given_on: entry.givenOn, created_at: entry.createdAt })
+        .insert({ bouquet: asJson(entry.bouquet), given: givenJson(entry.given), given_on: givenOn(entry.given), created_at: entry.createdAt })
         .select("id, created_at")
         .single();
       fail(error);
@@ -185,10 +192,13 @@ function createAccountStore(): BouquetStore & { load(): Promise<void>; reset(): 
       fail(error);
       set(rows.filter((r) => r.id !== id));
     },
-    async setGiven(id, givenOn) {
-      const { error } = await supabase().from("bouquets").update({ given_on: givenOn }).eq("id", id);
+    async setGiven(id, given) {
+      const { error } = await supabase()
+        .from("bouquets")
+        .update({ given: givenJson(given), given_on: givenOn(given) })
+        .eq("id", id);
       fail(error);
-      set(rows.map((r) => (r.id === id ? { ...r, givenOn } : r)));
+      set(rows.map((r) => (r.id === id ? { ...r, given } : r)));
     },
   };
 }
@@ -247,7 +257,7 @@ export const store: BouquetStore = {
   },
   save: (entry) => active().save(entry),
   remove: (id) => active().remove(id),
-  setGiven: (id, givenOn) => active().setGiven(id, givenOn),
+  setGiven: (id, given) => active().setGiven(id, given),
 };
 
 export function useSavedBouquets(): readonly SavedBouquet[] {
@@ -278,7 +288,15 @@ export function useStoreStatus(): Status {
 export async function moveBrowserBouquetsToAccount(): Promise<number> {
   if (mode !== "account") throw new Error("Sign in first");
   const local = [...localStore.list()].reverse(); // oldest first, so the newest ends on top
-  for (const entry of local) await accountStore.save({ ...entry, id: "new" });
+  for (const entry of local) {
+    let given = entry.given;
+    // photos kept in this browser go up to the account too
+    if (given?.photo && isLocalPhoto(given.photo)) {
+      const path = await uploadLocalPhoto(given.photo, entry.id).catch(() => null);
+      given = { ...given, photo: path };
+    }
+    await accountStore.save({ ...entry, given, id: "new" });
+  }
   localStore.clear();
   return local.length;
 }

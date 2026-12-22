@@ -1,5 +1,7 @@
 .page {
   padding-bottom: 60px;
+  /* the washi tape on the card may poke past a phone's edge */
+  overflow-x: clip;
 }
 
 /* ---------- the spread ---------- */

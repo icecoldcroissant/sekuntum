@@ -28,6 +28,9 @@ export function SiteHeader() {
           <Link href="/flowers" className={`${styles.tab} ${styles.tab2}`}>
             flowers
           </Link>
+          <Link href="/her" className={`${styles.tab} ${styles.tab3}`}>
+            her
+          </Link>
         </nav>
         <div className={styles.tools}>
           <SoundToggle />

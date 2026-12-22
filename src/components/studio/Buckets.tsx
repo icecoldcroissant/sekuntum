@@ -11,9 +11,14 @@ export const DRAG_TYPE = "application/x-happiest-flower";
 export function Buckets({
   counts,
   onAdd,
+  favourites = [],
+  avoid = [],
 }: {
   counts: Record<string, number>;
   onAdd: (flowerId: string) => void;
+  /** From her profile: marked with a heart, or faded as not for her. */
+  favourites?: readonly string[];
+  avoid?: readonly string[];
 }) {
   return (
     <section className={`paper kraft ${styles.shelf}`} aria-labelledby="buckets-title">
@@ -27,11 +32,13 @@ export function Buckets({
       <ul className={styles.buckets}>
         {CATALOG.map((f, i) => {
           const n = counts[f.id] ?? 0;
+          const fav = favourites.includes(f.id);
+          const no = avoid.includes(f.id);
           return (
             <li key={f.id}>
               <button
                 type="button"
-                className={styles.bucket}
+                className={`${styles.bucket} ${no ? styles.notForHer : ""}`}
                 style={{ "--tilt": `${(i % 3) - 1}deg` } as React.CSSProperties}
                 draggable
                 onDragStart={(e) => {
@@ -40,7 +47,7 @@ export function Buckets({
                   e.dataTransfer.effectAllowed = "copy";
                 }}
                 onClick={() => onAdd(f.id)}
-                aria-label={`Add a ${f.name.toLowerCase()}${n ? `, ${n} in the bouquet` : ""}`}
+                aria-label={`Add a ${f.name.toLowerCase()}${fav ? ", one of her favourites" : no ? ", not for her" : ""}${n ? `, ${n} in the bouquet` : ""}`}
               >
                 <span className={styles.bunch} aria-hidden="true">
                   <span className={styles.back}>
@@ -61,6 +68,11 @@ export function Buckets({
                 <span className={styles.pail} aria-hidden="true" />
                 <span className={`type ${styles.bucketLabel}`}>{f.name.toLowerCase()}</span>
                 {n > 0 && <span className={styles.badge}>{n}</span>}
+                {fav && (
+                  <span className={styles.favHeart} aria-hidden="true">
+                    ♥
+                  </span>
+                )}
               </button>
             </li>
           );

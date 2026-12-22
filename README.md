@@ -112,6 +112,28 @@ time, whether swaps are OK, notes) and the **Send to florist** button. It makes:
 - **The message** (`src/bouquet/brief.ts`): the same brief as text, ready to
   paste into WhatsApp.
 
+## Remembering her
+
+The **her** page (`/her`) keeps three things, in this browser when signed
+out and in your account when signed in:
+
+- **What she likes.** Her favourite flowers and colours, what's not for her,
+  her style and notes (`src/her/profile.ts`, one private row in
+  `her_profiles`). Favourites get a heart in the flower buckets; "Her
+  colours" in Surprise me uses her colours; flowers and colours she doesn't
+  like never come up.
+- **Days that matter.** Birthdays, anniversaries and one-off dates with a
+  countdown and an "order by" date two days ahead for the florist
+  (`src/her/occasions.ts`). Anything within three weeks shows as a note on
+  the home page and the workbench.
+- **Every bouquet she got.** On a saved bouquet, "Given it" records the date,
+  occasion, her reaction in hearts, price, florist, a note and a photo of the
+  real bouquet (`src/bouquet/given.ts`, the `given` column). Photos are shrunk
+  and go to the private `given-photos` bucket under your user id, or to this
+  browser's IndexedDB when signed out (`src/bouquet/photos.ts`); they move to
+  your account with the bouquets when you sign in. Surprise me never leads
+  with the same flower and colour as the last three bouquets she got.
+
 ## How it's built
 
 ```
@@ -142,7 +164,8 @@ src/
   components/
     ui/               scrapbook pieces: stickers, cutting mat, Tobi peek, sticky note
     studio/           the workbench: buckets, cards, receipt, corkboard of saved bouquets
-  app/                routes: /, /studio, /flowers, /flowers/[id]
+  her/                her profile and the dates that matter
+  app/                routes: /, /studio, /flowers, /flowers/[id], /her, /b/[id]
 ```
 
 A few decisions worth knowing:
@@ -172,5 +195,5 @@ A few decisions worth knowing:
 | A | Phone-first workbench, adjustable 3D quality, drawing on demand | Done |
 | B | Fresh-flower look for every flower, six more florist flowers, six more wraps | Done |
 | C | Florist brief: WhatsApp image card, 3D link, PDF and copy text | Done |
-| D | Variety and memory: given history, her profile, surprises that avoid repeats | |
+| D | Variety and memory: given history with photos, her profile, dates that matter, surprises that avoid repeats | Done |
 | E | Ready for other people: profiles, sign-up, first-time walkthrough | |

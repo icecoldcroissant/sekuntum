@@ -51,6 +51,11 @@
   rotate: 1.5deg;
 }
 
+.tab3 {
+  background-color: #fff1cf;
+  rotate: -1deg;
+}
+
 .tab:hover {
   translate: 0 -3px;
 }

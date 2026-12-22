@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PRESETS } from "@/bouquet/presets";
+import { ComingUp } from "@/components/her/ComingUp";
 import { Tobi } from "@/components/Tobi";
 import { BouquetSticker } from "@/components/ui/BouquetSticker";
 import { FlowerSticker } from "@/components/ui/FlowerSticker";
@@ -21,6 +22,9 @@ const LOOSE: [string, ColourKey, ColourKey, number, number, number, number][] = 
 export default function Home() {
   return (
     <main className={styles.page}>
+      <div className="wrap">
+        <ComingUp />
+      </div>
       <section className={`wrap ${styles.spread}`}>
         <div className={`paper ${styles.sheet}`}>
           <span className="tape tl" />
